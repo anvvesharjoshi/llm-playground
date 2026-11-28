@@ -1,0 +1,3004 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Groq LLM Studio & Playground | Ultra-Fast AI Developer Environment</title>
+  <meta name="description" content="A premium, ultra-low latency Groq LLM Playground with real-time SSE streaming, prompt heuristics analysis, model discovery, and deep performance telemetry.">
+
+  <!-- Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          colors: {
+            brand: {
+              darkest: '#090B10',
+              bg: '#10141C',
+              panel: '#141A24',
+              surface: '#1A2230',
+              border: '#252D3A',
+              borderHover: '#374355',
+              violet: '#6366F1',
+              violetGlow: 'rgba(99, 102, 241, 0.15)',
+              cyan: '#06B6D4',
+              cyanGlow: 'rgba(6, 182, 212, 0.15)',
+              textPrimary: '#F1F5F9',
+              textSecondary: '#929DAD',
+              textMuted: '#64748B'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Marked Markdown Parser -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <!-- Highlight.js Syntax Highlighter -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+  <style>
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090B10;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #252D3A;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #374355;
+    }
+
+    /* Subtle Glassmorphism */
+    .glass-panel {
+      background: rgba(20, 26, 36, 0.75);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid #252D3A;
+    }
+
+    .glow-violet {
+      box-shadow: 0 0 25px -5px rgba(99, 102, 241, 0.25);
+    }
+
+    .glow-cyan {
+      box-shadow: 0 0 25px -5px rgba(6, 182, 212, 0.25);
+    }
+
+    /* Pulse dot animations */
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.92); }
+    }
+    .live-pulse {
+      animation: pulseGlow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes liveStreamPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .stream-cursor {
+      display: inline-block;
+      width: 7px;
+      height: 15px;
+      background-color: #6366F1;
+      margin-left: 3px;
+      vertical-align: -2px;
+      animation: liveStreamPulse 0.8s infinite;
+    }
+
+    /* Markdown styling inside assistant bubble */
+    .prose-custom {
+      color: #E2E8F0;
+      line-height: 1.7;
+      font-size: 0.9375rem;
+    }
+    .prose-custom p {
+      margin-bottom: 0.85em;
+    }
+    .prose-custom p:last-child {
+      margin-bottom: 0;
+    }
+    .prose-custom h1, .prose-custom h2, .prose-custom h3, .prose-custom h4 {
+      color: #F8FAFC;
+      font-weight: 600;
+      margin-top: 1.25em;
+      margin-bottom: 0.5em;
+    }
+    .prose-custom h1 { font-size: 1.35rem; }
+    .prose-custom h2 { font-size: 1.18rem; }
+    .prose-custom h3 { font-size: 1.05rem; }
+    .prose-custom ul {
+      list-style-type: disc;
+      padding-left: 1.35rem;
+      margin-bottom: 0.85em;
+    }
+    .prose-custom ol {
+      list-style-type: decimal;
+      padding-left: 1.35rem;
+      margin-bottom: 0.85em;
+    }
+    .prose-custom li {
+      margin-bottom: 0.3em;
+    }
+    .prose-custom code:not(pre code) {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84em;
+      background: #1A2230;
+      color: #38BDF8;
+      padding: 0.15rem 0.4rem;
+      border-radius: 0.3rem;
+      border: 1px solid #252D3A;
+    }
+    .prose-custom pre {
+      margin: 0.9em 0;
+      border-radius: 0.5rem;
+      overflow: hidden;
+      border: 1px solid #252D3A;
+      background: #090B10 !important;
+    }
+    .prose-custom pre code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.825rem;
+      display: block;
+      padding: 1rem;
+      overflow-x: auto;
+      background: #090B10 !important;
+    }
+    .prose-custom blockquote {
+      border-left: 3px solid #6366F1;
+      padding-left: 1rem;
+      margin: 0.85em 0;
+      color: #94A3B8;
+      font-style: italic;
+    }
+    .prose-custom table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1em 0;
+      font-size: 0.85rem;
+    }
+    .prose-custom th, .prose-custom td {
+      border: 1px solid #252D3A;
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+    }
+    .prose-custom th {
+      background: #141A24;
+      font-weight: 600;
+      color: #F1F5F9;
+    }
+    .prose-custom hr {
+      border: none;
+      border-top: 1px solid #252D3A;
+      margin: 1.5em 0;
+    }
+
+    /* Code block wrapper with copy header */
+    .code-block-wrapper {
+      position: relative;
+      margin: 0.9em 0;
+      border-radius: 0.5rem;
+      overflow: hidden;
+      border: 1px solid #252D3A;
+      background: #090B10;
+    }
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.35rem 0.75rem;
+      background: #10141C;
+      border-bottom: 1px solid #252D3A;
+      font-size: 0.75rem;
+      color: #929DAD;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .copy-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      cursor: pointer;
+      padding: 0.2rem 0.45rem;
+      border-radius: 0.25rem;
+      transition: all 0.15s ease;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #F1F5F9;
+    }
+
+    /* Range slider custom thumb */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: #1A2230;
+      height: 4px;
+      border-radius: 2px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #6366F1;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+      border: 2px solid #F1F5F9;
+      transition: transform 0.1s ease;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+  </style>
+</head>
+<body class="bg-brand-darkest text-brand-textPrimary font-sans antialiased overflow-hidden select-none h-screen flex flex-col">
+
+  <!-- ========================================================================= -->
+  <!-- TOP APP HEADER / STATUS BAR -->
+  <!-- ========================================================================= -->
+  <header class="h-14 border-b border-brand-border bg-brand-bg px-4 flex items-center justify-between shrink-0 z-30">
+    <div class="flex items-center gap-3">
+      <!-- Mobile menu toggle -->
+      <button id="mobileMenuBtn" class="lg:hidden p-1.5 rounded-md text-brand-textSecondary hover:text-white hover:bg-brand-panel transition">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+
+      <!-- Logo & Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-500 p-[1px] flex items-center justify-center glow-violet">
+          <div class="w-full h-full bg-brand-darkest rounded-[7px] flex items-center justify-center">
+            <i data-lucide="zap" class="w-4 h-4 text-cyan-400 fill-cyan-400"></i>
+          </div>
+        </div>
+        <div class="flex flex-col">
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold tracking-tight text-white text-sm">GROQ</span>
+            <span class="text-xs px-1.5 py-0.5 rounded font-mono font-medium bg-brand-panel border border-brand-border text-brand-cyan">STUDIO</span>
+          </div>
+          <span class="text-[10px] text-brand-textMuted tracking-wider font-mono">v2.5 PRO • LOW LATENCY LPU</span>
+        </div>
+      </div>
+
+      <!-- Quick Divider -->
+      <div class="hidden sm:block h-5 w-[1px] bg-brand-border mx-1"></div>
+
+      <!-- Active Model Quick Selector Pill -->
+      <div class="relative">
+        <button id="quickModelSelectorBtn" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-brand-panel border border-brand-border hover:border-brand-borderHover hover:bg-brand-surface transition text-xs font-mono">
+          <i data-lucide="cpu" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <span id="headerSelectedModelName" class="text-white font-medium max-w-[150px] sm:max-w-[200px] truncate">llama-3.3-70b-versatile</span>
+          <span id="headerModelBadge" class="hidden sm:inline-block text-[10px] px-1 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">128k</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-brand-textSecondary"></i>
+        </button>
+
+        <!-- Dropdown Popup for Models -->
+        <div id="modelDropdownMenu" class="hidden absolute top-full mt-1.5 left-0 w-80 max-h-96 glass-panel rounded-xl shadow-2xl p-2 z-50 flex flex-col border border-brand-border">
+          <div class="relative mb-2">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-brand-textSecondary absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+            <input id="modelSearchInput" type="text" placeholder="Search Groq models..." class="w-full bg-brand-darkest border border-brand-border rounded-lg pl-8 pr-7 py-1.5 text-xs text-brand-textPrimary placeholder:text-brand-textMuted focus:outline-none focus:border-indigo-500 font-mono">
+            <button id="refreshModelsBtn" title="Refresh from Groq API" class="absolute right-2 top-1/2 -translate-y-1/2 text-brand-textSecondary hover:text-white">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="modelListContainer" class="overflow-y-auto space-y-1 pr-1 max-h-60 text-xs font-mono">
+            <!-- Dynamically populated -->
+          </div>
+          <div class="pt-2 mt-2 border-t border-brand-border flex items-center justify-between text-[11px] text-brand-textMuted">
+            <span id="modelDiscoveryCount">Loading models...</span>
+            <button id="customModelIdBtn" class="text-indigo-400 hover:text-indigo-300 font-sans">Custom ID</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Header Right Items: Status & Actions -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Live Groq Hardware Indicator -->
+      <div class="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-md bg-brand-panel/60 border border-brand-border text-[11px] font-mono">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 live-pulse"></span>
+        <span class="text-brand-textSecondary">LPU INFERENCE</span>
+        <span id="headerLiveSpeedBadge" class="text-emerald-400 font-medium">READY</span>
+      </div>
+
+      <!-- API Key Connection Status Pill -->
+      <button id="openApiKeyModalBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-mono transition group bg-brand-panel border-brand-border hover:border-brand-borderHover">
+        <span id="apiKeyStatusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+        <span id="apiKeyStatusText" class="text-brand-textSecondary group-hover:text-white">API KEY</span>
+        <i data-lucide="key" class="w-3.5 h-3.5 text-brand-textMuted group-hover:text-indigo-400"></i>
+      </button>
+
+      <!-- Toggle Right Inspector Panel -->
+      <button id="toggleInspectorBtn" title="Toggle Inspector (⌘ + /)" class="p-2 rounded-lg bg-brand-panel border border-brand-border hover:border-brand-borderHover text-brand-textSecondary hover:text-white transition">
+        <i data-lucide="panel-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- MAIN 3-COLUMN DESKTOP LAYOUT -->
+  <!-- ========================================================================= -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- ======================================================================= -->
+    <!-- LEFT SIDEBAR: Brand, Navigation, Sessions, Active Model, Key Card -->
+    <!-- ======================================================================= -->
+    <aside id="leftSidebar" class="w-64 border-r border-brand-border bg-brand-bg flex flex-col shrink-0 z-20 transition-all duration-200 -translate-x-full lg:translate-x-0 absolute lg:static inset-y-0 left-0 shadow-2xl lg:shadow-none">
+      
+      <!-- Top Action: New Playground / Reset -->
+      <div class="p-3 border-b border-brand-border">
+        <button id="newSessionBtn" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs shadow-md transition group">
+          <i data-lucide="plus" class="w-4 h-4 transition-transform group-hover:rotate-90"></i>
+          <span>New Playground Session</span>
+        </button>
+      </div>
+
+      <!-- Navigation & Features -->
+      <div class="p-3 space-y-1 flex-1 overflow-y-auto">
+        <div class="text-[10px] font-mono uppercase text-brand-textMuted px-2 py-1 tracking-wider font-semibold">Workspace</div>
+        
+        <button id="navPlaygroundBtn" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg bg-brand-panel text-white font-medium text-xs border border-brand-border">
+          <i data-lucide="message-square" class="w-4 h-4 text-indigo-400"></i>
+          <span>Chat Playground</span>
+          <span class="ml-auto text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 font-mono">SSE</span>
+        </button>
+
+        <button id="navPromptAnalyzerBtn" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-brand-textSecondary hover:text-white hover:bg-brand-panel/60 font-medium text-xs transition">
+          <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+          <span>Prompt Analyser</span>
+          <span id="sidebarPromptBadge" class="ml-auto text-[10px] px-1 rounded bg-amber-500/10 text-amber-300 font-mono">0-SHOT</span>
+        </button>
+
+        <button id="navConfigShortcutBtn" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-brand-textSecondary hover:text-white hover:bg-brand-panel/60 font-medium text-xs transition">
+          <i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i>
+          <span>Parameters & Config</span>
+        </button>
+
+        <button id="navTokensShortcutBtn" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-brand-textSecondary hover:text-white hover:bg-brand-panel/60 font-medium text-xs transition">
+          <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i>
+          <span>Token & Speed Analytics</span>
+        </button>
+
+        <div class="pt-3">
+          <div class="text-[10px] font-mono uppercase text-brand-textMuted px-2 py-1 tracking-wider font-semibold">Active Model Specs</div>
+          <div class="p-2.5 rounded-lg bg-brand-panel/80 border border-brand-border space-y-2 mt-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-brand-textSecondary font-mono">Architecture:</span>
+              <span id="sidebarModelArch" class="text-white font-mono font-medium">Llama 3.3 70B</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-brand-textSecondary font-mono">Max Context:</span>
+              <span id="sidebarModelContext" class="text-cyan-400 font-mono font-medium">131,072</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-brand-textSecondary font-mono">Provider:</span>
+              <span class="text-indigo-400 font-mono">Groq LPU Cloud</span>
+            </div>
+            <div class="flex flex-wrap gap-1 pt-1">
+              <span class="text-[9px] px-1.5 py-0.5 rounded bg-brand-surface text-brand-textSecondary font-mono">Fast Streaming</span>
+              <span class="text-[9px] px-1.5 py-0.5 rounded bg-brand-surface text-brand-textSecondary font-mono">JSON Mode</span>
+              <span class="text-[9px] px-1.5 py-0.5 rounded bg-brand-surface text-brand-textSecondary font-mono">Tools</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3">
+          <div class="text-[10px] font-mono uppercase text-brand-textMuted px-2 py-1 tracking-wider font-semibold">Session Telemetry</div>
+          <div class="grid grid-cols-2 gap-2 mt-1">
+            <div class="p-2 rounded-lg bg-brand-panel/50 border border-brand-border">
+              <div class="text-[10px] text-brand-textMuted font-mono">TOTAL TOKENS</div>
+              <div id="sidebarTotalSessionTokens" class="text-sm font-mono font-semibold text-white mt-0.5">0</div>
+            </div>
+            <div class="p-2 rounded-lg bg-brand-panel/50 border border-brand-border">
+              <div class="text-[10px] text-brand-textMuted font-mono">AVG SPEED</div>
+              <div id="sidebarAvgSpeed" class="text-sm font-mono font-semibold text-emerald-400 mt-0.5">-- T/s</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom API Key & System Prompt Footer -->
+      <div class="p-3 border-t border-brand-border bg-brand-panel/30 space-y-2">
+        <!-- System Prompt Trigger -->
+        <button id="openSystemPromptBtn" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-brand-border hover:border-brand-borderHover bg-brand-panel text-xs text-brand-textSecondary hover:text-white transition">
+          <div class="flex items-center gap-2">
+            <i data-lucide="terminal" class="w-3.5 h-3.5 text-indigo-400"></i>
+            <span class="font-mono">System Prompt</span>
+          </div>
+          <span id="systemPromptActiveDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+        </button>
+
+        <!-- API Key Status Box -->
+        <div class="p-2 rounded-lg bg-brand-panel border border-brand-border flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div id="sidebarKeyStatusIndicator" class="w-2.5 h-2.5 rounded-full bg-amber-500"></div>
+            <div class="flex flex-col">
+              <span id="sidebarKeyStatusLabel" class="text-[11px] font-mono text-white font-medium">No Key Set</span>
+              <span class="text-[9px] text-brand-textMuted">api.groq.com</span>
+            </div>
+          </div>
+          <button id="sidebarManageKeyBtn" class="text-[11px] font-mono text-indigo-400 hover:text-indigo-300 hover:underline">
+            Manage
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Sidebar Backdrop Overlay -->
+    <div id="mobileSidebarOverlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-10 hidden lg:hidden"></div>
+
+    <!-- ======================================================================= -->
+    <!-- MAIN WORKSPACE: Chat Stream, Telemetry Banner, Prompt Composer -->
+    <!-- ======================================================================= -->
+    <main class="flex-1 flex flex-col h-full min-w-0 bg-brand-darkest relative">
+
+      <!-- Conversation Top Bar -->
+      <div class="h-11 border-b border-brand-border bg-brand-bg/70 px-4 flex items-center justify-between shrink-0 text-xs">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5 text-brand-textSecondary">
+            <i data-lucide="messages-square" class="w-3.5 h-3.5 text-indigo-400"></i>
+            <span class="font-mono font-medium">Session Feed</span>
+            <span id="conversationTurnCount" class="text-[10px] px-1.5 py-0.2 rounded bg-brand-panel border border-brand-border text-brand-textMuted font-mono">0 messages</span>
+          </div>
+
+          <div class="hidden sm:flex items-center gap-2 border-l border-brand-border pl-3 text-brand-textMuted font-mono text-[11px]">
+            <span id="featureWebSearchTag" class="px-1.5 py-0.5 rounded border border-brand-border bg-brand-panel/50 text-brand-textMuted transition">Search: OFF</span>
+            <span id="featureReasoningTag" class="px-1.5 py-0.5 rounded border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 transition">Reasoning: ON</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Copy Conversation -->
+          <button id="copyChatBtn" title="Copy Chat (Markdown)" class="p-1.5 rounded hover:bg-brand-panel text-brand-textSecondary hover:text-white transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          </button>
+          <!-- Export Chat -->
+          <button id="exportChatBtn" title="Export as JSON" class="p-1.5 rounded hover:bg-brand-panel text-brand-textSecondary hover:text-white transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          </button>
+          <!-- Clear Conversation -->
+          <button id="clearChatBtn" title="Clear Conversation" class="p-1.5 rounded hover:bg-rose-500/20 text-brand-textSecondary hover:text-rose-400 transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Messages Stream Scroll Container -->
+      <div id="messagesContainer" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+        
+        <!-- Empty State Hero -->
+        <div id="emptyChatState" class="max-w-2xl mx-auto py-8 sm:py-12 flex flex-col items-center text-center">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500/20 via-purple-500/20 to-cyan-500/20 border border-brand-border flex items-center justify-center mb-4 glow-violet">
+            <i data-lucide="zap" class="w-7 h-7 text-indigo-400"></i>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-white mb-2">Groq LPU Developer Playground</h2>
+          <p class="text-xs sm:text-sm text-brand-textSecondary max-w-lg mb-8 leading-relaxed">
+            Direct browser-to-LPU inference with actual Groq streaming completions. Test Zero-shot, Few-shot patterns, benchmark Tokens-Per-Second, and inspect raw API payloads.
+          </p>
+
+          <!-- Quick Templates Cards Grid -->
+          <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+            <button class="template-card p-3.5 rounded-xl bg-brand-panel/60 border border-brand-border hover:border-indigo-500/50 hover:bg-brand-panel transition text-left group" data-prompt="Write a high-performance concurrent worker pool in Go with worker channels, task queuing, and graceful context cancellation.">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-semibold text-white group-hover:text-indigo-400 flex items-center gap-1.5 font-mono">
+                  <i data-lucide="code-2" class="w-3.5 h-3.5 text-cyan-400"></i> Go Worker Pool
+                </span>
+                <span class="text-[10px] font-mono text-emerald-400">SPEED TEST</span>
+              </div>
+              <p class="text-[11px] text-brand-textSecondary line-clamp-2">Concurrent worker channels with graceful cancellation and benchmarks.</p>
+            </button>
+
+            <button class="template-card p-3.5 rounded-xl bg-brand-panel/60 border border-brand-border hover:border-indigo-500/50 hover:bg-brand-panel transition text-left group" data-prompt="Analyze the theoretical trade-offs between Raft and Paxos consensus protocols, focusing on leader election overhead and split-brain guarantees. Provide a comparative table.">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-semibold text-white group-hover:text-indigo-400 flex items-center gap-1.5 font-mono">
+                  <i data-lucide="brain" class="w-3.5 h-3.5 text-indigo-400"></i> Deep Reasoning
+                </span>
+                <span class="text-[10px] font-mono text-indigo-400">R1 REASONING</span>
+              </div>
+              <p class="text-[11px] text-brand-textSecondary line-clamp-2">Raft vs Paxos consensus guarantees, failure modes, and latency bounds.</p>
+            </button>
+
+            <button class="template-card p-3.5 rounded-xl bg-brand-panel/60 border border-brand-border hover:border-indigo-500/50 hover:bg-brand-panel transition text-left group" data-prompt="Here are 2 examples of translating user queries into SQL queries:
+
+Example 1:
+Input: Show total revenue by customer country for completed orders in 2024.
+Output: SELECT c.country, SUM(o.total_amount) AS revenue FROM orders o JOIN customers c ON o.customer_id = c.id WHERE o.status = 'completed' AND EXTRACT(YEAR FROM o.created_at) = 2024 GROUP BY c.country ORDER BY revenue DESC;
+
+Example 2:
+Input: Find users who logged in within the past 7 days but have zero orders.
+Output: SELECT u.id, u.email FROM users u LEFT JOIN orders o ON u.id = o.user_id WHERE u.last_login >= NOW() - INTERVAL '7 days' AND o.id IS NULL;
+
+Now convert this:
+Input: List the top 5 highest selling products by unit sales in category 'Electronics' with their average rating.">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-semibold text-white group-hover:text-indigo-400 flex items-center gap-1.5 font-mono">
+                  <i data-lucide="layers" class="w-3.5 h-3.5 text-amber-400"></i> Few-Shot Demonstration
+                </span>
+                <span class="text-[10px] font-mono text-amber-400">FEW-SHOT HEURISTIC</span>
+              </div>
+              <p class="text-[11px] text-brand-textSecondary line-clamp-2">2 explicit input/output SQL translation examples for heuristic detection.</p>
+            </button>
+
+            <button class="template-card p-3.5 rounded-xl bg-brand-panel/60 border border-brand-border hover:border-indigo-500/50 hover:bg-brand-panel transition text-left group" data-prompt="Design an idempotent Stripe payment webhook receiver in TypeScript using Express. Include HMAC-SHA256 signature verification, replay attack prevention with Redis, and exponential backoff retry semantics.">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-semibold text-white group-hover:text-indigo-400 flex items-center gap-1.5 font-mono">
+                  <i data-lucide="shield-check" class="w-3.5 h-3.5 text-purple-400"></i> Secure Webhook API
+                </span>
+                <span class="text-[10px] font-mono text-purple-400">ARCHITECTURE</span>
+              </div>
+              <p class="text-[11px] text-brand-textSecondary line-clamp-2">Production HMAC webhook verification, replay prevention, and idempotency.</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Chat messages will be rendered here dynamically -->
+      </div>
+
+      <!-- Live Streaming Indicator Banner (When streaming) -->
+      <div id="liveStreamingBanner" class="hidden mx-4 mb-2 p-2 rounded-lg bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-between text-xs font-mono">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-indigo-500 live-pulse"></span>
+          <span class="text-indigo-300 font-medium">STREAMING IN PROGRESS</span>
+          <span id="liveStreamingSpeed" class="text-white">-- T/s</span>
+        </div>
+        <button id="stopGenerationBannerBtn" class="flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] transition">
+          <i data-lucide="square" class="w-3 h-3"></i>
+          <span>Stop (Esc)</span>
+        </button>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- PROMPT COMPOSER: Bottom Sticky Area -->
+      <!-- ===================================================================== -->
+      <div class="border-t border-brand-border bg-brand-bg/90 p-3 sm:p-4 shrink-0">
+        <div class="max-w-4xl mx-auto space-y-2">
+          
+          <!-- Live Prompt Heuristic Mini-Bar (updates in real time as user types!) -->
+          <div class="flex items-center justify-between text-[11px] font-mono px-1">
+            <div class="flex items-center gap-2">
+              <span id="composerShotBadge" class="px-2 py-0.5 rounded font-semibold bg-brand-panel border border-brand-border text-brand-textSecondary">
+                ZERO-SHOT
+              </span>
+              <span id="composerExampleCountText" class="text-brand-textMuted hidden sm:inline">0 examples detected</span>
+              <span class="text-brand-border hidden sm:inline">•</span>
+              <button id="quickAnalyzeLinkBtn" class="text-indigo-400 hover:text-indigo-300 hover:underline flex items-center gap-1">
+                <span>Prompt Score:</span>
+                <span id="composerScorePill" class="font-bold text-white">--/100</span>
+                <i data-lucide="external-link" class="w-3 h-3"></i>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2 text-brand-textMuted">
+              <span id="composerTokenEst">~0 tokens</span>
+              <button id="clearComposerBtn" title="Clear text" class="hover:text-white transition">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Composer Box -->
+          <div class="relative rounded-xl bg-brand-panel border border-brand-border focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500/50 transition-all shadow-lg">
+            
+            <textarea 
+              id="promptInput" 
+              rows="3" 
+              placeholder="Ask anything, provide instructions, or paste code... (⌘ + Enter to send)"
+              class="w-full bg-transparent px-3.5 pt-3 pb-11 text-sm text-brand-textPrimary placeholder:text-brand-textMuted focus:outline-none resize-none font-sans leading-relaxed max-h-60"
+            ></textarea>
+
+            <!-- Bottom Control Bar inside Composer -->
+            <div class="absolute bottom-2 inset-x-2 flex items-center justify-between">
+              
+              <!-- Left Toggles: Web Search & Reasoning -->
+              <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- Web Search Toggle -->
+                <button 
+                  id="toggleWebSearchBtn" 
+                  type="button" 
+                  title="Toggle Web Search. Note: Groq natively runs LLMs; web grounding requires search tool models."
+                  class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono transition border bg-brand-darkest/60 border-brand-border text-brand-textMuted hover:text-white"
+                >
+                  <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                  <span class="hidden sm:inline">Search</span>
+                  <span id="webSearchStatePill" class="text-[9px] px-1 rounded bg-brand-surface text-brand-textMuted">OFF</span>
+                </button>
+
+                <!-- Reasoning Mode Toggle -->
+                <button 
+                  id="toggleReasoningBtn" 
+                  type="button" 
+                  title="Toggle Reasoning display. Automatically parses <think> tags & reasoning tokens from DeepSeek R1 models."
+                  class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono transition border bg-indigo-500/10 border-indigo-500/30 text-indigo-300 hover:bg-indigo-500/20"
+                >
+                  <i data-lucide="brain" class="w-3.5 h-3.5 text-indigo-400"></i>
+                  <span class="hidden sm:inline">Reasoning</span>
+                  <span id="reasoningStatePill" class="text-[9px] px-1 rounded bg-indigo-500/30 text-indigo-200">ON</span>
+                </button>
+
+                <!-- System Prompt Indicator Pill -->
+                <button 
+                  id="composerSystemPromptBtn" 
+                  type="button" 
+                  title="Edit System Instructions"
+                  class="hidden md:flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-mono text-brand-textSecondary hover:text-white bg-brand-darkest/40 border border-brand-border hover:border-brand-borderHover"
+                >
+                  <i data-lucide="terminal" class="w-3 h-3 text-indigo-400"></i>
+                  <span>Sys</span>
+                </button>
+              </div>
+
+              <!-- Right Buttons: Stop & Send -->
+              <div class="flex items-center gap-2">
+                <!-- Stop Generation Button (Shown during generation) -->
+                <button 
+                  id="stopGenerationBtn" 
+                  type="button" 
+                  class="hidden flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-medium text-xs shadow-md transition"
+                >
+                  <i data-lucide="square" class="w-3.5 h-3.5 fill-current"></i>
+                  <span>Stop</span>
+                </button>
+
+                <!-- Send Button -->
+                <button 
+                  id="sendMessageBtn" 
+                  type="button" 
+                  class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs shadow-md transition disabled:opacity-50 disabled:pointer-events-none group glow-violet"
+                >
+                  <span class="font-sans font-semibold">Send</span>
+                  <i data-lucide="arrow-up" class="w-4 h-4 transition-transform group-hover:-translate-y-0.5"></i>
+                  <span class="hidden sm:inline text-[10px] opacity-75 font-mono ml-0.5">⌘↵</span>
+                </button>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="text-[10px] text-center text-brand-textMuted font-mono">
+            Powered by Groq LPUs. Direct client-side requests. Responses stream in real-time.
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ======================================================================= -->
+    <!-- RIGHT INSPECTOR PANEL: Config, Prompt Analyzer, Telemetry, Code Snippets -->
+    <!-- ======================================================================= -->
+    <aside id="rightInspectorPanel" class="w-80 sm:w-96 border-l border-brand-border bg-brand-bg flex flex-col shrink-0 z-20 transition-all duration-200 absolute lg:static inset-y-0 right-0 shadow-2xl lg:shadow-none translate-x-full lg:translate-x-0">
+      
+      <!-- Inspector Header & Tab Switcher -->
+      <div class="p-3 border-b border-brand-border bg-brand-bg/90 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2 text-xs font-mono font-semibold text-white">
+            <i data-lucide="activity" class="w-4 h-4 text-indigo-400"></i>
+            <span>INSPECTOR & METRICS</span>
+          </div>
+          <button id="closeInspectorBtn" class="p-1 rounded text-brand-textSecondary hover:text-white hover:bg-brand-panel transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- 4 Inspector Tabs -->
+        <div class="grid grid-cols-4 gap-1 p-1 rounded-lg bg-brand-panel border border-brand-border text-xs font-mono">
+          <button data-tab="config" class="inspector-tab active px-2 py-1 rounded font-medium text-center transition bg-indigo-600 text-white shadow-sm">
+            Config
+          </button>
+          <button data-tab="analyzer" class="inspector-tab px-2 py-1 rounded font-medium text-center transition text-brand-textSecondary hover:text-white">
+            Analyze
+          </button>
+          <button data-tab="metrics" class="inspector-tab px-2 py-1 rounded font-medium text-center transition text-brand-textSecondary hover:text-white">
+            Speed
+          </button>
+          <button data-tab="code" class="inspector-tab px-2 py-1 rounded font-medium text-center transition text-brand-textSecondary hover:text-white">
+            Payload
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Content Container -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+
+        <!-- =================================================================== -->
+        <!-- TAB 1: MODEL CONFIGURATION -->
+        <!-- =================================================================== -->
+        <div id="tabContentConfig" class="tab-pane space-y-4">
+          
+          <!-- Model Selection -->
+          <div class="space-y-1.5">
+            <label class="text-xs font-mono font-medium text-brand-textSecondary flex items-center justify-between">
+              <span>ACTIVE MODEL</span>
+              <button id="configRefreshModelsBtn" class="text-indigo-400 hover:text-indigo-300 text-[11px] flex items-center gap-1 font-sans">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Refresh
+              </button>
+            </label>
+            <select id="configModelSelect" class="w-full bg-brand-panel border border-brand-border rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+              <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (128k)</option>
+              <option value="llama-3.1-8b-instant">llama-3.1-8b-instant (128k)</option>
+              <option value="deepseek-r1-distill-llama-70b">deepseek-r1-distill-llama-70b (128k Reasoning)</option>
+              <option value="deepseek-r1-distill-qwen-32b">deepseek-r1-distill-qwen-32b (128k Reasoning)</option>
+              <option value="mixtral-8x7b-32768">mixtral-8x7b-32768 (32k)</option>
+              <option value="gemma2-9b-it">gemma2-9b-it (8k)</option>
+            </select>
+            <p class="text-[11px] text-brand-textMuted font-mono">Discovered from Groq's official /openai/v1/models endpoint.</p>
+          </div>
+
+          <!-- Temperature Slider & Number Input -->
+          <div class="p-3 rounded-xl bg-brand-panel/60 border border-brand-border space-y-2">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-white font-medium">Temperature</span>
+              <input id="temperatureNumber" type="number" min="0" max="2" step="0.05" value="0.70" class="w-14 bg-brand-darkest border border-brand-border rounded px-1.5 py-0.5 text-right text-indigo-400 font-mono focus:outline-none">
+            </div>
+            <input id="temperatureRange" type="range" min="0" max="2" step="0.05" value="0.70" class="w-full">
+            <div class="flex justify-between text-[10px] text-brand-textMuted font-mono">
+              <span>0.0 (Deterministic)</span>
+              <span>1.0 (Balanced)</span>
+              <span>2.0 (Creative)</span>
+            </div>
+            <p class="text-[11px] text-brand-textSecondary leading-snug">
+              Controls randomness in generation. Lower values produce focused, factual outputs; higher values increase variance.
+            </p>
+          </div>
+
+          <!-- Maximum Tokens Slider & Input -->
+          <div class="p-3 rounded-xl bg-brand-panel/60 border border-brand-border space-y-2">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-white font-medium">Max Completion Tokens</span>
+              <input id="maxTokensNumber" type="number" min="1" max="8192" step="64" value="4096" class="w-16 bg-brand-darkest border border-brand-border rounded px-1.5 py-0.5 text-right text-cyan-400 font-mono focus:outline-none">
+            </div>
+            <input id="maxTokensRange" type="range" min="64" max="8192" step="64" value="4096" class="w-full">
+            <div class="flex justify-between text-[10px] text-brand-textMuted font-mono">
+              <span>64</span>
+              <span>4096</span>
+              <span>8192</span>
+            </div>
+            <p class="text-[11px] text-brand-textSecondary leading-snug">
+              Maximum token limit for model response. Groq completes up to model context boundary.
+            </p>
+          </div>
+
+          <!-- Top P Slider -->
+          <div class="p-3 rounded-xl bg-brand-panel/60 border border-brand-border space-y-2">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-white font-medium">Top P (Nucleus Sampling)</span>
+              <input id="topPNumber" type="number" min="0" max="1" step="0.05" value="1.00" class="w-14 bg-brand-darkest border border-brand-border rounded px-1.5 py-0.5 text-right text-emerald-400 font-mono focus:outline-none">
+            </div>
+            <input id="topPRange" type="range" min="0" max="1" step="0.05" value="1.00" class="w-full">
+            <p class="text-[11px] text-brand-textSecondary leading-snug">
+              Alternative to temperature. Model considers tokens with top_p probability mass.
+            </p>
+          </div>
+
+          <!-- Stop Sequences -->
+          <div class="space-y-1.5">
+            <label class="text-xs font-mono font-medium text-brand-textSecondary">STOP SEQUENCES (Comma separated)</label>
+            <input id="stopSequencesInput" type="text" placeholder="e.g. Observation:, END, ```" class="w-full bg-brand-panel border border-brand-border rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-indigo-500">
+            <p class="text-[11px] text-brand-textMuted font-mono">Stops generation when any sequence is encountered.</p>
+          </div>
+
+          <!-- Reset Config Button -->
+          <div class="pt-2">
+            <button id="resetConfigBtn" class="w-full py-2 rounded-lg border border-brand-border hover:bg-brand-panel text-xs text-brand-textSecondary hover:text-white font-mono transition flex items-center justify-center gap-2">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Reset Configuration to Defaults</span>
+            </button>
+          </div>
+
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- TAB 2: PROMPT ANALYZER (Heuristic Classifier, Score, Improved Prompt)-->
+        <!-- =================================================================== -->
+        <div id="tabContentAnalyzer" class="tab-pane hidden space-y-4">
+          
+          <!-- Shot Classification Hero Card -->
+          <div class="p-4 rounded-xl bg-gradient-to-br from-brand-panel to-brand-surface border border-brand-border glow-violet space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase text-brand-textMuted tracking-wider font-semibold">CLASSIFICATION</span>
+              <span id="analyzerConfidenceBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-medium">95% Certainty</span>
+            </div>
+
+            <div class="flex items-baseline gap-2">
+              <h3 id="analyzerShotTitle" class="text-xl font-bold tracking-tight text-white font-mono">ZERO-SHOT</h3>
+              <span id="analyzerExampleCountTag" class="text-xs text-brand-textMuted font-mono">(0 examples)</span>
+            </div>
+
+            <p id="analyzerShotExplanation" class="text-xs text-brand-textSecondary leading-relaxed">
+              No input-output demonstrations were detected. The model will perform the task relying entirely on zero-shot instruction following.
+            </p>
+          </div>
+
+          <!-- Quality Score Progress Gauge -->
+          <div class="p-3.5 rounded-xl bg-brand-panel/60 border border-brand-border space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-medium text-white">Prompt Quality Score</span>
+              <span id="analyzerOverallScore" class="text-base font-mono font-bold text-indigo-400">78/100</span>
+            </div>
+
+            <!-- Visual Bar -->
+            <div class="w-full h-2 bg-brand-darkest rounded-full overflow-hidden border border-brand-border">
+              <div id="analyzerProgressBar" class="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 rounded-full transition-all duration-300" style="width: 78%;"></div>
+            </div>
+
+            <div class="flex justify-between text-[10px] font-mono text-brand-textMuted">
+              <span>0 (Vague)</span>
+              <span id="analyzerScoreRating" class="text-cyan-400 font-medium">Strong Prompt</span>
+              <span>100 (Optimal)</span>
+            </div>
+          </div>
+
+          <!-- Detailed Heuristic Breakdown -->
+          <div class="space-y-2">
+            <span class="text-[10px] font-mono uppercase text-brand-textMuted tracking-wider font-semibold">HEURISTIC EVALUATION METRICS</span>
+            
+            <div class="space-y-1.5 font-mono text-xs">
+              
+              <!-- Metric: Clarity -->
+              <div class="p-2 rounded-lg bg-brand-panel/40 border border-brand-border flex items-center justify-between">
+                <span class="text-brand-textSecondary">Clarity & Readability</span>
+                <span id="metricClarity" class="text-white font-medium">85%</span>
+              </div>
+
+              <!-- Metric: Specificity -->
+              <div class="p-2 rounded-lg bg-brand-panel/40 border border-brand-border flex items-center justify-between">
+                <span class="text-brand-textSecondary">Instruction Specificity</span>
+                <span id="metricSpecificity" class="text-white font-medium">70%</span>
+              </div>
+
+              <!-- Metric: Context -->
+              <div class="p-2 rounded-lg bg-brand-panel/40 border border-brand-border flex items-center justify-between">
+                <span class="text-brand-textSecondary">Context Completeness</span>
+                <span id="metricContext" class="text-white font-medium">65%</span>
+              </div>
+
+              <!-- Metric: Output Format -->
+              <div class="p-2 rounded-lg bg-brand-panel/40 border border-brand-border flex items-center justify-between">
+                <span class="text-brand-textSecondary">Output Format Definition</span>
+                <span id="metricFormat" class="text-white font-medium">60%</span>
+              </div>
+
+              <!-- Metric: Role Definition -->
+              <div class="p-2 rounded-lg bg-brand-panel/40 border border-brand-border flex items-center justify-between">
+                <span class="text-brand-textSecondary">Role / Persona Definition</span>
+                <span id="metricRole" class="text-amber-400 font-medium">None</span>
+              </div>
+
+              <!-- Metric: Constraints -->
+              <div class="p-2 rounded-lg bg-brand-panel/40 border border-brand-border flex items-center justify-between">
+                <span class="text-brand-textSecondary">Constraints & Guardrails</span>
+                <span id="metricConstraints" class="text-white font-medium">50%</span>
+              </div>
+
+              <!-- Metric: Ambiguity -->
+              <div class="p-2 rounded-lg bg-brand-panel/40 border border-brand-border flex items-center justify-between">
+                <span class="text-brand-textSecondary">Ambiguity Level</span>
+                <span id="metricAmbiguity" class="text-emerald-400 font-medium">Low (10%)</span>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Strengths & Suggestions -->
+          <div class="space-y-2">
+            <span class="text-[10px] font-mono uppercase text-brand-textMuted tracking-wider font-semibold">ACTIONABLE RECOMMENDATIONS</span>
+            <div id="analyzerSuggestionsContainer" class="space-y-1.5 text-xs text-brand-textSecondary">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Improved Version Generator -->
+          <div class="p-3 rounded-xl bg-brand-panel border border-brand-border space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-semibold text-white flex items-center gap-1.5">
+                <i data-lucide="wand-2" class="w-3.5 h-3.5 text-indigo-400"></i> Refined Prompt
+              </span>
+              <button id="copyImprovedPromptBtn" class="text-[11px] font-mono text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copy
+              </button>
+            </div>
+            
+            <textarea id="improvedPromptText" rows="4" class="w-full bg-brand-darkest border border-brand-border rounded-lg p-2.5 text-xs text-brand-textPrimary font-mono leading-relaxed focus:outline-none focus:border-indigo-500 resize-y"></textarea>
+            
+            <button id="applyImprovedPromptBtn" class="w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs font-mono transition flex items-center justify-center gap-1.5">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>Apply to Composer</span>
+            </button>
+          </div>
+
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- TAB 3: SPEED & TOKEN USAGE ANALYTICS -->
+        <!-- =================================================================== -->
+        <div id="tabContentMetrics" class="tab-pane hidden space-y-4">
+          
+          <!-- 4 Prominent Token Cards Grid -->
+          <div class="grid grid-cols-2 gap-2">
+            
+            <!-- Input Tokens -->
+            <div class="p-3 rounded-xl bg-brand-panel border border-brand-border flex flex-col justify-between">
+              <div class="flex items-center justify-between text-[10px] font-mono text-brand-textMuted">
+                <span>INPUT</span>
+                <i data-lucide="arrow-down-left" class="w-3 h-3 text-cyan-400"></i>
+              </div>
+              <div id="metricInputTokens" class="text-xl font-mono font-bold text-white mt-1">0</div>
+              <div class="text-[10px] text-brand-textMuted font-mono">Prompt Tokens</div>
+            </div>
+
+            <!-- Output Tokens -->
+            <div class="p-3 rounded-xl bg-brand-panel border border-brand-border flex flex-col justify-between">
+              <div class="flex items-center justify-between text-[10px] font-mono text-brand-textMuted">
+                <span>OUTPUT</span>
+                <i data-lucide="arrow-up-right" class="w-3 h-3 text-emerald-400"></i>
+              </div>
+              <div id="metricOutputTokens" class="text-xl font-mono font-bold text-white mt-1">0</div>
+              <div class="text-[10px] text-brand-textMuted font-mono">Completion Tokens</div>
+            </div>
+
+            <!-- Reasoning Tokens -->
+            <div class="p-3 rounded-xl bg-brand-panel border border-brand-border flex flex-col justify-between">
+              <div class="flex items-center justify-between text-[10px] font-mono text-brand-textMuted">
+                <span>REASONING</span>
+                <i data-lucide="brain" class="w-3 h-3 text-indigo-400"></i>
+              </div>
+              <div id="metricReasoningTokens" class="text-xl font-mono font-bold text-indigo-400 mt-1">N/A</div>
+              <div class="text-[10px] text-brand-textMuted font-mono">Thinking Tokens</div>
+            </div>
+
+            <!-- Total Tokens -->
+            <div class="p-3 rounded-xl bg-brand-panel border border-brand-border flex flex-col justify-between">
+              <div class="flex items-center justify-between text-[10px] font-mono text-brand-textMuted">
+                <span>TOTAL</span>
+                <i data-lucide="zap" class="w-3 h-3 text-amber-400"></i>
+              </div>
+              <div id="metricTotalTokens" class="text-xl font-mono font-bold text-white mt-1">0</div>
+              <div class="text-[10px] text-brand-textMuted font-mono">Actual Groq Usage</div>
+            </div>
+
+          </div>
+
+          <!-- Token Consumption Breakdown Bar -->
+          <div class="p-3 rounded-xl bg-brand-panel/60 border border-brand-border space-y-2">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-brand-textSecondary">Consumption Ratio</span>
+              <span id="metricRatioText" class="text-white">0% Input / 0% Output</span>
+            </div>
+            <div class="w-full h-2.5 bg-brand-darkest rounded-full overflow-hidden flex border border-brand-border">
+              <div id="ratioBarInput" class="h-full bg-cyan-500 transition-all duration-300" style="width: 50%;"></div>
+              <div id="ratioBarReasoning" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%;"></div>
+              <div id="ratioBarOutput" class="h-full bg-emerald-500 transition-all duration-300" style="width: 50%;"></div>
+            </div>
+            <div class="flex items-center justify-between text-[10px] font-mono text-brand-textMuted">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-cyan-500"></span> Input</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-500"></span> Reasoning</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Output</span>
+            </div>
+          </div>
+
+          <!-- Response Performance Speed Telemetry -->
+          <div class="p-3.5 rounded-xl bg-gradient-to-br from-brand-panel to-brand-surface border border-brand-border space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase text-brand-textMuted tracking-wider font-semibold">SPEED TELEMETRY (LPU HARDWARE)</span>
+              <span class="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-pulse"></span> LIVE
+              </span>
+            </div>
+
+            <!-- Big Tokens Per Second Speedometer -->
+            <div class="flex items-baseline justify-between border-b border-brand-border pb-3">
+              <div>
+                <div class="text-[11px] text-brand-textMuted font-mono">GENERATION SPEED</div>
+                <div class="flex items-baseline gap-1 mt-0.5">
+                  <span id="metricTokensPerSec" class="text-3xl font-mono font-extrabold text-emerald-400">0.0</span>
+                  <span class="text-xs font-mono text-brand-textSecondary">Tokens / Sec</span>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] text-brand-textMuted font-mono">STATUS</div>
+                <div id="metricRequestStatus" class="text-xs font-mono font-medium text-white mt-1">Idle</div>
+              </div>
+            </div>
+
+            <!-- TTFT & Total Duration -->
+            <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+              <div class="p-2 rounded bg-brand-darkest/70 border border-brand-border">
+                <div class="text-[10px] text-brand-textMuted">TIME TO FIRST TOKEN</div>
+                <div id="metricTTFT" class="text-sm font-semibold text-white mt-0.5">-- ms</div>
+              </div>
+              <div class="p-2 rounded bg-brand-darkest/70 border border-brand-border">
+                <div class="text-[10px] text-brand-textMuted">TOTAL DURATION</div>
+                <div id="metricTotalDuration" class="text-sm font-semibold text-white mt-0.5">-- s</div>
+              </div>
+            </div>
+
+            <p class="text-[10px] text-brand-textMuted font-mono leading-relaxed">
+              * Generation speed is calculated by output tokens divided by the generation duration (total duration - TTFT).
+            </p>
+          </div>
+
+          <!-- Context Window Limit Usage -->
+          <div class="p-3 rounded-xl bg-brand-panel border border-brand-border space-y-2">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="text-brand-textSecondary">Context Window Capacity</span>
+              <span id="metricContextUsageText" class="text-white font-medium">0 / 131,072</span>
+            </div>
+            <div class="w-full h-2 bg-brand-darkest rounded-full overflow-hidden border border-brand-border">
+              <div id="metricContextBar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 0.1%;"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-mono text-brand-textMuted">
+              <span>0% used</span>
+              <span id="metricContextRemaining">131,072 tokens remaining</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- TAB 4: DEVELOPER REQUEST INSPECTOR (Payloads & Code Snippets) -->
+        <!-- =================================================================== -->
+        <div id="tabContentCode" class="tab-pane hidden space-y-4">
+          
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase text-brand-textMuted tracking-wider font-semibold">CODE SNIPPET EXPORTER</span>
+              <span class="text-[10px] font-mono text-emerald-400">Zero Key Exposure</span>
+            </div>
+
+            <!-- Subtabs for code languages -->
+            <div class="grid grid-cols-4 gap-1 p-1 rounded-lg bg-brand-panel border border-brand-border text-xs font-mono">
+              <button data-snippet="curl" class="snippet-btn active px-1.5 py-1 rounded bg-indigo-600 text-white text-center">cURL</button>
+              <button data-snippet="js" class="snippet-btn px-1.5 py-1 rounded text-brand-textSecondary hover:text-white text-center">JS</button>
+              <button data-snippet="python" class="snippet-btn px-1.5 py-1 rounded text-brand-textSecondary hover:text-white text-center">Python</button>
+              <button data-snippet="json" class="snippet-btn px-1.5 py-1 rounded text-brand-textSecondary hover:text-white text-center">JSON</button>
+            </div>
+
+            <!-- Code display container -->
+            <div class="relative rounded-xl border border-brand-border bg-brand-darkest overflow-hidden">
+              <div class="flex items-center justify-between px-3 py-1.5 bg-brand-panel border-b border-brand-border text-[11px] font-mono text-brand-textMuted">
+                <span id="snippetLangLabel">BASH</span>
+                <button id="copySnippetBtn" class="text-brand-textSecondary hover:text-white flex items-center gap-1 transition">
+                  <i data-lucide="copy" class="w-3 h-3"></i> Copy Code
+                </button>
+              </div>
+              <pre class="p-3 text-[11px] font-mono overflow-x-auto text-brand-textPrimary leading-relaxed max-h-72"><code id="codeSnippetDisplay"># Generated request will appear here</code></pre>
+            </div>
+          </div>
+
+          <!-- Raw Last API Response Inspector -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase text-brand-textMuted tracking-wider font-semibold">RAW API RESPONSE METADATA</span>
+              <button id="copyRawResponseBtn" class="text-[11px] font-mono text-indigo-400 hover:text-indigo-300">Copy JSON</button>
+            </div>
+            <div class="relative rounded-xl border border-brand-border bg-brand-darkest p-3 font-mono text-[11px] text-brand-textSecondary overflow-x-auto max-h-60">
+              <pre><code id="rawResponseDisplay">{ "status": "Waiting for first API request..." }</code></pre>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-brand-panel/40 border border-brand-border text-[11px] text-brand-textMuted font-mono space-y-1">
+            <div class="text-white font-medium">Security Notice:</div>
+            <div>The user's API key is never rendered in code snippets or previews. It is replaced with <code class="text-indigo-400">$GROQ_API_KEY</code>.</div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </aside>
+
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODALS & DRAWERS -->
+  <!-- ========================================================================= -->
+
+  <!-- 1. API KEY CONFIGURATION MODAL -->
+  <div id="apiKeyModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl glass-panel p-6 space-y-5 border border-brand-border glow-violet relative">
+      <button id="closeApiKeyModalBtn" class="absolute top-4 right-4 text-brand-textSecondary hover:text-white transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center">
+          <i data-lucide="key" class="w-5 h-5 text-indigo-400"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-white tracking-tight">Groq API Key Setup</h3>
+          <p class="text-xs text-brand-textSecondary">Connect your key for direct browser-to-LPU requests</p>
+        </div>
+      </div>
+
+      <!-- Key Input -->
+      <div class="space-y-2">
+        <label class="text-xs font-mono font-medium text-brand-textSecondary flex items-center justify-between">
+          <span>GROQ API KEY</span>
+          <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:text-indigo-300 text-[11px] flex items-center gap-1">
+            Get Groq Key <i data-lucide="external-link" class="w-3 h-3"></i>
+          </a>
+        </label>
+        <div class="relative">
+          <input 
+            id="apiKeyInput" 
+            type="password" 
+            placeholder="gsk_..." 
+            autocomplete="off"
+            class="w-full bg-brand-darkest border border-brand-border rounded-xl px-3.5 py-2.5 pr-10 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+          >
+          <button id="toggleKeyVisibilityBtn" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-brand-textSecondary hover:text-white">
+            <i data-lucide="eye" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <input id="rememberKeyCheckbox" type="checkbox" checked class="rounded border-brand-border bg-brand-darkest text-indigo-600 focus:ring-0">
+          <label for="rememberKeyCheckbox" class="text-xs text-brand-textSecondary">
+            Remember for this browser tab (<span class="font-mono text-[11px] text-cyan-400">sessionStorage</span>)
+          </label>
+        </div>
+      </div>
+
+      <!-- Security Notice -->
+      <div class="p-3 rounded-xl bg-brand-darkest/60 border border-brand-border space-y-1.5 text-xs">
+        <div class="flex items-center gap-1.5 font-semibold text-white">
+          <i data-lucide="shield" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>Pure Client-Side Architecture</span>
+        </div>
+        <p class="text-[11px] text-brand-textMuted leading-relaxed">
+          Your key never touches a backend proxy. All requests are dispatched directly from your browser to <code class="text-indigo-300">api.groq.com</code>. Browser-side API calls mean the key is stored in your current tab session.
+        </p>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2 pt-1">
+        <button id="clearKeyBtn" class="px-4 py-2 rounded-xl border border-brand-border hover:bg-rose-500/10 hover:border-rose-500/40 text-rose-300 text-xs font-mono transition">
+          Clear Key
+        </button>
+        <button id="saveAndConnectKeyBtn" class="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs font-mono transition flex items-center justify-center gap-2 glow-violet">
+          <i data-lucide="link" class="w-4 h-4"></i>
+          <span>Validate & Connect</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. SYSTEM PROMPT DRAWER / MODAL -->
+  <div id="systemPromptModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl glass-panel p-6 space-y-4 border border-brand-border relative">
+      <button id="closeSystemPromptModalBtn" class="absolute top-4 right-4 text-brand-textSecondary hover:text-white transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center">
+          <i data-lucide="terminal" class="w-4 h-4 text-indigo-400"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-white tracking-tight">System Instructions</h3>
+          <p class="text-xs text-brand-textSecondary">Set persistent persona and behavioral constraints</p>
+        </div>
+      </div>
+
+      <!-- Quick Presets -->
+      <div class="space-y-1.5">
+        <span class="text-[10px] font-mono uppercase text-brand-textMuted tracking-wider font-semibold">PRESETS</span>
+        <div class="flex flex-wrap gap-1.5">
+          <button class="sys-preset-btn text-[11px] px-2.5 py-1 rounded-md bg-brand-panel border border-brand-border text-brand-textSecondary hover:text-white hover:border-indigo-500 font-mono" data-preset="You are a helpful, brilliant, and precise AI assistant powered by Groq ultra-fast LPU inference.">
+            Helpful Assistant
+          </button>
+          <button class="sys-preset-btn text-[11px] px-2.5 py-1 rounded-md bg-brand-panel border border-brand-border text-brand-textSecondary hover:text-white hover:border-indigo-500 font-mono" data-preset="You are a Staff Software Architect. Provide production-grade, idiomatic code with thorough edge-case analysis, architectural trade-offs, and algorithmic complexity.">
+            Senior Architect
+          </button>
+          <button class="sys-preset-btn text-[11px] px-2.5 py-1 rounded-md bg-brand-panel border border-brand-border text-brand-textSecondary hover:text-white hover:border-indigo-500 font-mono" data-preset="You are an uncompromising technical auditor. Be extremely concise, direct, and factual. Avoid fluff, intros, or conversational filler. Output only technical facts or code.">
+            Concise Expert
+          </button>
+          <button class="sys-preset-btn text-[11px] px-2.5 py-1 rounded-md bg-brand-panel border border-brand-border text-brand-textSecondary hover:text-white hover:border-indigo-500 font-mono" data-preset="You are a JSON-only API simulator. Every response must be strictly valid JSON without markdown fences, explanations, or commentary.">
+            JSON Only
+          </button>
+        </div>
+      </div>
+
+      <!-- System Textarea -->
+      <textarea 
+        id="systemPromptTextarea" 
+        rows="5" 
+        class="w-full bg-brand-darkest border border-brand-border rounded-xl p-3 text-xs text-white font-mono leading-relaxed focus:outline-none focus:border-indigo-500 resize-y"
+      >You are a helpful, brilliant, and precise AI assistant powered by Groq ultra-fast LPU inference.</textarea>
+
+      <div class="flex items-center justify-between pt-2">
+        <button id="resetSystemPromptBtn" class="text-xs text-brand-textMuted hover:text-white font-mono">
+          Reset to default
+        </button>
+        <button id="saveSystemPromptBtn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs font-mono transition">
+          Apply System Instructions
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. CUSTOM MODEL ID INPUT MODAL -->
+  <div id="customModelModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl glass-panel p-5 space-y-4 border border-brand-border relative">
+      <button id="closeCustomModelModalBtn" class="absolute top-4 right-4 text-brand-textSecondary hover:text-white transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <h3 class="text-sm font-bold text-white font-mono">Enter Custom Model ID</h3>
+      <p class="text-xs text-brand-textSecondary">Provide any valid Groq or fine-tuned model identifier:</p>
+
+      <input 
+        id="customModelIdInput" 
+        type="text" 
+        placeholder="e.g. llama-3.3-70b-specdec" 
+        class="w-full bg-brand-darkest border border-brand-border rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-indigo-500"
+      >
+
+      <div class="flex gap-2">
+        <button id="cancelCustomModelBtn" class="flex-1 py-1.5 rounded-lg border border-brand-border text-xs text-brand-textSecondary hover:text-white">Cancel</button>
+        <button id="applyCustomModelBtn" class="flex-1 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-mono">Apply Model</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. FLOATING TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- ========================================================================= -->
+  <!-- APPLICATION JAVASCRIPT LOGIC -->
+  <!-- ========================================================================= -->
+  <script>
+    /* Global Application State */
+    const state = {
+      apiKey: '',
+      rememberKey: true,
+      isConnected: false,
+      selectedModel: 'llama-3.3-70b-versatile',
+      models: [
+        { id: 'llama-3.3-70b-versatile', context_window: 131072, arch: 'Llama 3.3 70B', desc: 'Latest flagship open model on Groq' },
+        { id: 'llama-3.1-8b-instant', context_window: 131072, arch: 'Llama 3.1 8B', desc: 'Ultra-fast, low latency lightweight workhorse' },
+        { id: 'deepseek-r1-distill-llama-70b', context_window: 131072, arch: 'DeepSeek R1 70B', desc: 'Deep mathematical & architectural reasoning' },
+        { id: 'deepseek-r1-distill-qwen-32b', context_window: 131072, arch: 'DeepSeek R1 32B', desc: 'Distilled reasoning model with thinking tokens' },
+        { id: 'mixtral-8x7b-32768', context_window: 32768, arch: 'Mixtral 8x7B MoE', desc: 'Sparse mixture of experts model' },
+        { id: 'gemma2-9b-it', context_window: 8192, arch: 'Gemma 2 9B', desc: 'Google lightweight instruction tuned' }
+      ],
+      systemPrompt: 'You are a helpful, brilliant, and precise AI assistant powered by Groq ultra-fast LPU inference.',
+      temperature: 0.70,
+      maxTokens: 4096,
+      topP: 1.00,
+      stopSequences: [],
+      webSearchEnabled: false,
+      reasoningEnabled: true,
+      messages: [],
+      isGenerating: false,
+      abortController: null,
+      activeTab: 'config',
+      activeSnippetLang: 'curl',
+      inspectorOpen: true,
+      metrics: {
+        ttft: 0,
+        totalDuration: 0,
+        tokensPerSec: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        reasoningTokens: null,
+        totalTokens: 0,
+        requestStatus: 'Idle'
+      },
+      sessionMetrics: {
+        totalInputTokens: 0,
+        totalOutputTokens: 0,
+        totalTokens: 0,
+        queryCount: 0,
+        totalSpeed: 0
+      },
+      lastRequestPayload: null,
+      lastResponsePayload: null,
+      promptAnalysis: null
+    };
+
+    /* Utility: Toast notifications */
+    function showToast(title, message = '', type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto p-3 rounded-xl border shadow-xl flex items-start gap-3 w-80 text-xs transform transition-all duration-300 translate-y-2 opacity-0 font-sans ${
+        type === 'success' ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200' :
+        type === 'error' ? 'bg-rose-950/90 border-rose-500/40 text-rose-200' :
+        type === 'warning' ? 'bg-amber-950/90 border-amber-500/40 text-amber-200' :
+        'bg-brand-panel/95 border-brand-border text-brand-textPrimary'
+      }`;
+
+      const iconName = type === 'success' ? 'check-circle' :
+                       type === 'error' ? 'alert-triangle' :
+                       type === 'warning' ? 'alert-circle' : 'info';
+
+      toast.innerHTML = `
+        <i data-lucide="${iconName}" class="w-4 h-4 shrink-0 mt-0.5"></i>
+        <div class="flex-1 min-w-0">
+          <div class="font-semibold text-white">${title}</div>
+          ${message ? `<div class="text-[11px] opacity-90 mt-0.5">${message}</div>` : ''}
+        </div>
+      `;
+
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      // Animate in
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      // Animate out
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    /* Configure Marked for code blocks & syntax highlighting */
+    function highlightCode(code, lang) {
+      if (typeof hljs !== 'undefined') {
+        if (lang && hljs.getLanguage(lang)) {
+          try {
+            return hljs.highlight(code, { language: lang }).value;
+          } catch (e) {}
+        }
+        try {
+          return hljs.highlightAuto(code).value;
+        } catch (e) {}
+      }
+      return escapeHtml(code);
+    }
+
+    const renderer = new marked.Renderer();
+    renderer.code = function(codeArg, langArg) {
+      let rawCode = '';
+      let language = '';
+
+      if (typeof codeArg === 'object' && codeArg !== null) {
+        rawCode = codeArg.text || '';
+        language = codeArg.lang || '';
+      } else {
+        rawCode = String(codeArg || '');
+        language = String(langArg || '');
+      }
+
+      const validLang = language.trim() || 'code';
+      const highlighted = highlightCode(rawCode, validLang);
+
+      return `
+        <div class="code-block-wrapper">
+          <div class="code-header">
+            <span>${validLang.toUpperCase()}</span>
+            <button class="copy-btn" onclick="copyCodeFromBlock(this)">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+          <pre><code class="hljs ${validLang}">${highlighted}</code></pre>
+        </div>
+      `;
+    };
+
+    marked.setOptions({
+      breaks: true,
+      gfm: true
+    });
+    marked.use({ renderer });
+
+    function safeMarkdownParse(text) {
+      if (!text) return '';
+      if (typeof marked !== 'undefined' && marked.parse) {
+        try {
+          return marked.parse(text);
+        } catch (e) {
+          return escapeHtml(text).replace(/\n/g, '<br>');
+        }
+      }
+      return escapeHtml(text).replace(/\n/g, '<br>');
+    }
+
+    // Global copy code helper
+    window.copyCodeFromBlock = function(btn) {
+      const wrapper = btn.closest('.code-block-wrapper');
+      const code = wrapper.querySelector('code').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        const span = btn.querySelector('span');
+        const orig = span.innerText;
+        span.innerText = 'Copied!';
+        setTimeout(() => { span.innerText = orig; }, 1800);
+        showToast('Code Copied to Clipboard', '', 'success');
+      });
+    };
+
+    /* ======================================================================= */
+    /* TRANSPARENT HEURISTIC PROMPT ANALYZER ENGINE                             */
+    /* ======================================================================= */
+    function analyzePromptText(text) {
+      const trimmed = text.trim();
+      if (!trimmed) {
+        return {
+          shotType: 'ZERO-SHOT',
+          confidence: 95,
+          exampleCount: 0,
+          explanation: 'No prompt entered. The playground is in zero-shot baseline mode.',
+          clarity: 0,
+          specificity: 0,
+          context: 0,
+          format: 0,
+          role: 'None',
+          constraints: 0,
+          ambiguity: 0,
+          overallScore: 0,
+          rating: 'Empty',
+          suggestions: ['Enter instructions or questions in the composer to view live analysis.'],
+          improvedPrompt: ''
+        };
+      }
+
+      // 1. Example Detection Heuristics (Zero-shot / One-shot / Few-shot)
+      // Checks for explicit pair labels:
+      // Pattern A: Input: ... Output: ... or User: ... Assistant: ... or Q: ... A: ...
+      const pairRegex = /(?:(?:input|user|question|q|query|prompt|case)\s*[:：\-#]\s*[\s\S]*?(?:output|assistant|answer|a|response|result)\s*[:：\-#])/gi;
+      const matchedPairs = trimmed.match(pairRegex) || [];
+
+      // Pattern B: Numbered example headers: "Example 1:", "Ex 2:", "Sample 1:", "Demonstration 1"
+      const exampleHeaderRegex = /(?:example|sample|demonstration|ex|case)\s*(?:#?\s*\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s*[:：\-]/gi;
+      const matchedHeaders = trimmed.match(exampleHeaderRegex) || [];
+
+      // Pattern C: Markdown delimited example headers: "### Example", "## Example"
+      const mdExampleRegex = /#{2,4}\s*(?:example|sample|demonstration)/gi;
+      const matchedMdHeaders = trimmed.match(mdExampleRegex) || [];
+
+      // Pattern D: "For example:" or "Here is an example:"
+      const phraseRegex = /(?:here\s+(?:is|are)\s+(?:an?\s+)?examples?|for\s+example\s*[:,-])/gi;
+      const matchedPhrases = trimmed.match(phraseRegex) || [];
+
+      // Aggregate example count
+      let detectedCount = 0;
+      if (matchedPairs.length > 0) {
+        detectedCount = matchedPairs.length;
+      } else if (matchedHeaders.length > 0) {
+        detectedCount = matchedHeaders.length;
+      } else if (matchedMdHeaders.length > 0) {
+        detectedCount = matchedMdHeaders.length;
+      } else if (matchedPhrases.length > 0) {
+        detectedCount = 1; // At least one example phrase
+      }
+
+      let shotType = 'ZERO-SHOT';
+      let confidence = 95;
+      let explanation = '';
+
+      if (detectedCount >= 2) {
+        shotType = 'FEW-SHOT';
+        confidence = Math.min(98, 85 + (detectedCount * 4));
+        explanation = `Detected ${detectedCount} distinct demonstration examples using structured demonstration headers/input-output pairs. Model behavior will be tightly guided by few-shot conditioning.`;
+      } else if (detectedCount === 1) {
+        shotType = 'ONE-SHOT';
+        confidence = 90;
+        explanation = `Detected 1 explicit demonstration example. The model will extrapolate formatting and reasoning from this single reference.`;
+      } else {
+        shotType = 'ZERO-SHOT';
+        confidence = 96;
+        explanation = `No explicit input/output demonstrations or example markers were found. The model will answer relying strictly on its base knowledge and instructions.`;
+      }
+
+      // 2. Clarity & Readability Score (0 - 100)
+      const words = trimmed.split(/\s+/).filter(Boolean);
+      const wordCount = words.length;
+      const sentences = trimmed.split(/[.!?]+/).filter(s => s.trim().length > 0);
+      const sentenceCount = Math.max(1, sentences.length);
+      const avgSentenceLength = wordCount / sentenceCount;
+
+      let clarityScore = 80;
+      if (avgSentenceLength > 35) clarityScore -= 20; // Run-on sentences
+      if (avgSentenceLength < 4 && wordCount > 10) clarityScore -= 10;
+      if (wordCount < 5) clarityScore -= 25;
+      clarityScore = Math.max(20, Math.min(100, clarityScore));
+
+      // 3. Instruction Specificity (0 - 100)
+      // Check for strong action verbs vs weak verbs
+      const strongVerbs = /\b(analyze|summarize|synthesize|extract|refactor|benchmark|implement|generate|contrast|compare|calculate|convert|validate|debug|architect)\b/i;
+      const weakPhrases = /\b(tell me|write something|make it good|explain stuff|give me some)\b/i;
+      let specificityScore = 60;
+      if (strongVerbs.test(trimmed)) specificityScore += 25;
+      if (weakPhrases.test(trimmed)) specificityScore -= 25;
+      if (wordCount > 20) specificityScore += 10;
+      specificityScore = Math.max(15, Math.min(100, specificityScore));
+
+      // 4. Context Completeness (0 - 100)
+      const contextMarkers = /\b(given that|context:|background:|the following|suppose|consider|assuming|in the scenario)\b/i;
+      let contextScore = 50;
+      if (contextMarkers.test(trimmed)) contextScore += 30;
+      if (wordCount > 40) contextScore += 15;
+      if (wordCount < 8) contextScore -= 30;
+      contextScore = Math.max(10, Math.min(100, contextScore));
+
+      // 5. Output Format Definition (0 - 100)
+      const formatMarkers = /\b(json|markdown|table|bullet points?|csv|schema|step-by-step|yaml|pseudo-?code|xml|typescript interface|list)\b/i;
+      let formatScore = 30;
+      if (formatMarkers.test(trimmed)) formatScore = 95;
+
+      // 6. Role / Persona Definition
+      const roleMarkers = /\b(you are (?:a|an)|act as (?:a|an)|as a (?:senior|staff|principal|lead)|role:|persona:)\b/i;
+      const hasRole = roleMarkers.test(trimmed);
+      const roleValue = hasRole ? 'Defined' : 'None';
+
+      // 7. Constraints & Guardrails
+      const constraintMarkers = /\b(do not|don't|avoid|without|ensure|must (?:not|be|include)|limit to|maximum of|strictly|only return)\b/i;
+      let constraintScore = 40;
+      if (constraintMarkers.test(trimmed)) constraintScore = 90;
+
+      // 8. Ambiguity
+      const ambiguousMarkers = /\b(etc\.?|and so on|stuff|things|somewhat|a few|nice|good|quick|whatever)\b/i;
+      const isAmbiguous = ambiguousMarkers.test(trimmed);
+      const ambiguityScore = isAmbiguous ? 45 : 10;
+
+      // 9. Overall Quality Score (Weighted aggregate)
+      const overallScore = Math.round(
+        (clarityScore * 0.15) +
+        (specificityScore * 0.20) +
+        (contextScore * 0.15) +
+        (formatScore * 0.15) +
+        ((hasRole ? 95 : 30) * 0.10) +
+        (constraintScore * 0.15) +
+        ((100 - ambiguityScore) * 0.10)
+      );
+
+      let rating = 'Needs Polish';
+      if (overallScore >= 85) rating = 'Optimal Prompt';
+      else if (overallScore >= 70) rating = 'Strong Prompt';
+      else if (overallScore >= 50) rating = 'Moderate';
+
+      // 10. Suggestions Generator
+      const suggestions = [];
+      if (!hasRole) {
+        suggestions.push('• Add a role anchor (e.g. "Act as a Principal Engineer...") to establish depth.');
+      }
+      if (formatScore < 60) {
+        suggestions.push('• Define explicit output format (e.g. "Return as JSON with keys..." or "Provide a Markdown table").');
+      }
+      if (constraintScore < 60) {
+        suggestions.push('• Specify negative boundaries or constraints (e.g. "Do not use deprecated APIs; keep under 300 words").');
+      }
+      if (isAmbiguous) {
+        suggestions.push('• Remove vague words like "etc." or "stuff" and list exact requirements.');
+      }
+      if (shotType === 'ZERO-SHOT' && wordCount > 50) {
+        suggestions.push('• For complex outputs, consider adding 1 or 2 few-shot demonstrations.');
+      }
+      if (suggestions.length === 0) {
+        suggestions.push('• Exceptional prompt structure! Specific, well-bounded, and unambiguous.');
+      }
+
+      // 11. Improved Prompt Generator
+      let improved = '';
+      if (!hasRole) {
+        improved += 'Act as an expert technical specialist.\n\n';
+      }
+      improved += `Task: ${trimmed}\n\n`;
+      if (formatScore < 60) {
+        improved += 'Output Format:\n- Provide a structured response formatted with clear Markdown headers, bullet points, and code blocks where relevant.\n\n';
+      }
+      if (constraintScore < 60) {
+        improved += 'Constraints:\n- Ensure accuracy, verify edge cases, and avoid generic filler text.';
+      }
+
+      return {
+        shotType,
+        confidence,
+        exampleCount: detectedCount,
+        explanation,
+        clarity: clarityScore,
+        specificity: specificityScore,
+        context: contextScore,
+        format: formatScore,
+        role: roleValue,
+        constraints: constraintScore,
+        ambiguity: ambiguityScore,
+        overallScore,
+        rating,
+        suggestions,
+        improvedPrompt: improved.trim()
+      };
+    }
+
+    /* Update UI with Heuristic Prompt Analysis */
+    function renderPromptAnalysis(analysis) {
+      state.promptAnalysis = analysis;
+
+      // Composer pill
+      const composerShotBadge = document.getElementById('composerShotBadge');
+      composerShotBadge.innerText = analysis.shotType;
+      composerShotBadge.className = `px-2 py-0.5 rounded font-semibold text-[10px] font-mono border ${
+        analysis.shotType === 'FEW-SHOT' ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' :
+        analysis.shotType === 'ONE-SHOT' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' :
+        'bg-indigo-500/20 text-indigo-300 border-indigo-500/30'
+      }`;
+
+      document.getElementById('composerExampleCountText').innerText = 
+        `${analysis.exampleCount} example${analysis.exampleCount === 1 ? '' : 's'} detected`;
+
+      document.getElementById('composerScorePill').innerText = `${analysis.overallScore}/100`;
+
+      // Sidebar pill
+      const sidebarBadge = document.getElementById('sidebarPromptBadge');
+      sidebarBadge.innerText = analysis.shotType === 'FEW-SHOT' ? 'FEW-SHOT' :
+                               analysis.shotType === 'ONE-SHOT' ? '1-SHOT' : '0-SHOT';
+
+      // Inspector panel
+      document.getElementById('analyzerShotTitle').innerText = analysis.shotType;
+      document.getElementById('analyzerConfidenceBadge').innerText = `${analysis.confidence}% Certainty`;
+      document.getElementById('analyzerExampleCountTag').innerText = `(${analysis.exampleCount} example${analysis.exampleCount === 1 ? '' : 's'})`;
+      document.getElementById('analyzerShotExplanation').innerText = analysis.explanation;
+
+      document.getElementById('analyzerOverallScore').innerText = `${analysis.overallScore}/100`;
+      document.getElementById('analyzerProgressBar').style.width = `${analysis.overallScore}%`;
+      document.getElementById('analyzerScoreRating').innerText = analysis.rating;
+
+      document.getElementById('metricClarity').innerText = `${analysis.clarity}%`;
+      document.getElementById('metricSpecificity').innerText = `${analysis.specificity}%`;
+      document.getElementById('metricContext').innerText = `${analysis.context}%`;
+      document.getElementById('metricFormat').innerText = `${analysis.format}%`;
+      document.getElementById('metricRole').innerText = analysis.role;
+      document.getElementById('metricRole').className = analysis.role === 'Defined' ? 'text-emerald-400 font-medium' : 'text-amber-400 font-medium';
+      document.getElementById('metricConstraints').innerText = `${analysis.constraints}%`;
+      document.getElementById('metricAmbiguity').innerText = `${analysis.ambiguity}% (${analysis.ambiguity > 30 ? 'Moderate' : 'Low'})`;
+
+      const suggContainer = document.getElementById('analyzerSuggestionsContainer');
+      suggContainer.innerHTML = analysis.suggestions.map(s => `<div class="p-2 rounded bg-brand-panel/40 border border-brand-border">${s}</div>`).join('');
+
+      document.getElementById('improvedPromptText').value = analysis.improvedPrompt;
+    }
+
+    /* Live listener on Composer textarea for real-time analysis */
+    const promptInput = document.getElementById('promptInput');
+    promptInput.addEventListener('input', () => {
+      // Auto-resize
+      promptInput.style.height = 'auto';
+      promptInput.style.height = `${Math.min(240, promptInput.scrollHeight)}px`;
+
+      // Token estimation (rough heuristic: ~4 chars per token)
+      const text = promptInput.value;
+      const tokensEst = Math.ceil(text.length / 4);
+      document.getElementById('composerTokenEst').innerText = `~${tokensEst} tokens`;
+
+      // Run Heuristic Analysis
+      const analysis = analyzePromptText(text);
+      renderPromptAnalysis(analysis);
+      updateCodeSnippets();
+    });
+
+    /* ======================================================================= */
+    /* MODEL DISCOVERY & SELECTION                                             */
+    /* ======================================================================= */
+    async function fetchGroqModels() {
+      if (!state.apiKey) {
+        showToast('API Key Required', 'Please enter your Groq API key to discover models.', 'warning');
+        return;
+      }
+
+      state.isLoadingModels = true;
+      const refreshIcon = document.querySelector('#refreshModelsBtn i');
+      if (refreshIcon) refreshIcon.classList.add('animate-spin');
+
+      try {
+        const res = await fetch('https://api.groq.com/openai/v1/models', {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${state.apiKey}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error?.message || `HTTP ${res.status}: Failed to fetch models`);
+        }
+
+        const data = await res.json();
+        if (data.data && Array.isArray(data.data)) {
+          // Filter to active chat completion models
+          const activeModels = data.data.map(m => ({
+            id: m.id,
+            context_window: m.context_window || 131072,
+            arch: m.id.includes('llama') ? 'Llama' : m.id.includes('deepseek') ? 'DeepSeek' : 'Groq',
+            desc: `Context: ${(m.context_window || 131072).toLocaleString()} tokens • Owner: ${m.owned_by || 'groq'}`
+          }));
+
+          if (activeModels.length > 0) {
+            state.models = activeModels;
+            renderModelLists();
+            showToast('Models Updated', `Discovered ${activeModels.length} models from Groq API.`, 'success');
+          }
+        }
+      } catch (err) {
+        console.error('Model discovery error:', err);
+        showToast('Model Discovery Notice', `${err.message}. Using curated fallback list.`, 'warning');
+      } finally {
+        state.isLoadingModels = false;
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+      }
+    }
+
+    function renderModelLists() {
+      const container = document.getElementById('modelListContainer');
+      const select = document.getElementById('configModelSelect');
+      const searchTerm = (document.getElementById('modelSearchInput').value || '').toLowerCase();
+
+      const filtered = state.models.filter(m => m.id.toLowerCase().includes(searchTerm));
+
+      // Render Dropdown List
+      container.innerHTML = filtered.map(m => `
+        <div class="model-item p-2 rounded-lg hover:bg-brand-panel cursor-pointer transition flex flex-col gap-0.5 border border-transparent hover:border-brand-border ${m.id === state.selectedModel ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300' : 'text-white'}" onclick="selectModel('${m.id}')">
+          <div class="flex items-center justify-between">
+            <span class="font-medium text-xs truncate">${m.id}</span>
+            <span class="text-[9px] px-1 rounded bg-brand-surface text-brand-textMuted">${m.context_window ? (m.context_window / 1024).toFixed(0) + 'k' : '128k'}</span>
+          </div>
+          <span class="text-[10px] text-brand-textMuted truncate">${m.desc}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('modelDiscoveryCount').innerText = `${filtered.length} of ${state.models.length} models`;
+
+      // Render Config Select options
+      select.innerHTML = state.models.map(m => `
+        <option value="${m.id}" ${m.id === state.selectedModel ? 'selected' : ''}>
+          ${m.id} (${(m.context_window || 131072).toLocaleString()})
+        </option>
+      `).join('');
+
+      updateActiveModelDisplay();
+    }
+
+    window.selectModel = function(modelId) {
+      state.selectedModel = modelId;
+      document.getElementById('modelDropdownMenu').classList.add('hidden');
+      updateActiveModelDisplay();
+      updateCodeSnippets();
+      showToast('Model Switched', modelId, 'info');
+    };
+
+    function updateActiveModelDisplay() {
+      const activeObj = state.models.find(m => m.id === state.selectedModel) || {
+        id: state.selectedModel,
+        context_window: 131072,
+        arch: state.selectedModel
+      };
+
+      document.getElementById('headerSelectedModelName').innerText = activeObj.id;
+      document.getElementById('headerModelBadge').innerText = `${Math.round(activeObj.context_window / 1024)}k`;
+
+      document.getElementById('sidebarModelArch').innerText = activeObj.id.replace(/[-_]/g, ' ');
+      document.getElementById('sidebarModelContext').innerText = (activeObj.context_window || 131072).toLocaleString();
+
+      const configSelect = document.getElementById('configModelSelect');
+      if (configSelect.value !== state.selectedModel) {
+        configSelect.value = state.selectedModel;
+      }
+
+      // Reasoning badge logic: DeepSeek R1 models have reasoning native
+      const isReasoningModel = activeObj.id.includes('deepseek-r1') || activeObj.id.includes('r1');
+      const reasoningTag = document.getElementById('featureReasoningTag');
+      if (isReasoningModel) {
+        reasoningTag.innerText = 'Reasoning: NATIVE';
+        reasoningTag.className = 'px-1.5 py-0.5 rounded border border-purple-500/40 bg-purple-500/10 text-purple-300 font-mono';
+      } else {
+        reasoningTag.innerText = state.reasoningEnabled ? 'Reasoning: ON' : 'Reasoning: OFF';
+        reasoningTag.className = state.reasoningEnabled ? 
+          'px-1.5 py-0.5 rounded border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 font-mono' :
+          'px-1.5 py-0.5 rounded border border-brand-border bg-brand-panel/50 text-brand-textMuted font-mono';
+      }
+
+      // Update context bar in telemetry
+      document.getElementById('metricContextUsageText').innerText = `0 / ${(activeObj.context_window || 131072).toLocaleString()}`;
+      document.getElementById('metricContextRemaining').innerText = `${(activeObj.context_window || 131072).toLocaleString()} tokens remaining`;
+    }
+
+    // Model Search Listener
+    document.getElementById('modelSearchInput').addEventListener('input', renderModelLists);
+
+    // Refresh Models Button
+    document.getElementById('refreshModelsBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      fetchGroqModels();
+    });
+    document.getElementById('configRefreshModelsBtn').addEventListener('click', fetchGroqModels);
+
+    // Toggle Dropdown
+    const quickModelSelectorBtn = document.getElementById('quickModelSelectorBtn');
+    const modelDropdownMenu = document.getElementById('modelDropdownMenu');
+    quickModelSelectorBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      modelDropdownMenu.classList.toggle('hidden');
+      if (!modelDropdownMenu.classList.contains('hidden')) {
+        document.getElementById('modelSearchInput').focus();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!quickModelSelectorBtn.contains(e.target) && !modelDropdownMenu.contains(e.target)) {
+        modelDropdownMenu.classList.add('hidden');
+      }
+    });
+
+    // Custom Model ID Handlers
+    const customModelModal = document.getElementById('customModelModal');
+    document.getElementById('customModelIdBtn').addEventListener('click', () => {
+      modelDropdownMenu.classList.add('hidden');
+      customModelModal.classList.remove('hidden');
+    });
+    document.getElementById('closeCustomModelModalBtn').addEventListener('click', () => customModelModal.classList.add('hidden'));
+    document.getElementById('cancelCustomModelBtn').addEventListener('click', () => customModelModal.classList.add('hidden'));
+    document.getElementById('applyCustomModelBtn').addEventListener('click', () => {
+      const customId = document.getElementById('customModelIdInput').value.trim();
+      if (customId) {
+        if (!state.models.some(m => m.id === customId)) {
+          state.models.unshift({
+            id: customId,
+            context_window: 131072,
+            arch: 'Custom',
+            desc: 'User specified custom model ID'
+          });
+        }
+        selectModel(customId);
+        renderModelLists();
+        customModelModal.classList.add('hidden');
+      }
+    });
+
+    /* ======================================================================= */
+    /* API KEY MANAGEMENT & SECURITY                                           */
+    /* ======================================================================= */
+    function setApiKey(key, remember = true) {
+      state.apiKey = key.trim();
+      state.rememberKey = remember;
+
+      if (remember) {
+        sessionStorage.setItem('groq_api_key', state.apiKey);
+      } else {
+        sessionStorage.removeItem('groq_api_key');
+      }
+
+      updateApiKeyUI();
+    }
+
+    function clearApiKey() {
+      state.apiKey = '';
+      sessionStorage.removeItem('groq_api_key');
+      state.isConnected = false;
+      document.getElementById('apiKeyInput').value = '';
+      updateApiKeyUI();
+      showToast('Key Cleared', 'Your Groq API key has been removed from this browser session.', 'info');
+    }
+
+    function updateApiKeyUI() {
+      const isSet = Boolean(state.apiKey);
+      const dot = document.getElementById('apiKeyStatusDot');
+      const text = document.getElementById('apiKeyStatusText');
+      const sideDot = document.getElementById('sidebarKeyStatusIndicator');
+      const sideLabel = document.getElementById('sidebarKeyStatusLabel');
+
+      if (state.isConnected) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 live-pulse';
+        text.innerText = 'CONNECTED';
+        text.className = 'text-emerald-400 font-medium';
+        sideDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 live-pulse';
+        sideLabel.innerText = 'Connected';
+      } else if (isSet) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        text.innerText = 'KEY LOADED';
+        text.className = 'text-amber-400 font-medium';
+        sideDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
+        sideLabel.innerText = 'Key Loaded';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-brand-textMuted';
+        text.innerText = 'NO KEY';
+        text.className = 'text-brand-textSecondary';
+        sideDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+        sideLabel.innerText = 'Not Connected';
+      }
+    }
+
+    async function validateAndConnectKey(key) {
+      if (!key) {
+        showToast('Key Required', 'Please enter a valid Groq API key.', 'error');
+        return false;
+      }
+
+      const saveBtn = document.getElementById('saveAndConnectKeyBtn');
+      saveBtn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Validating with Groq...</span>';
+      lucide.createIcons();
+
+      try {
+        const res = await fetch('https://api.groq.com/openai/v1/models', {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${key}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error?.message || `HTTP ${res.status}: Authentication failed`);
+        }
+
+        const data = await res.json();
+        state.isConnected = true;
+        setApiKey(key, document.getElementById('rememberKeyCheckbox').checked);
+        showToast('Connected to Groq LPU', `Authentication validated successfully (${data.data?.length || 0} models available).`, 'success');
+        
+        // Populate models
+        if (data.data) {
+          state.models = data.data.map(m => ({
+            id: m.id,
+            context_window: m.context_window || 131072,
+            arch: m.id.includes('llama') ? 'Llama' : m.id.includes('deepseek') ? 'DeepSeek' : 'Groq',
+            desc: `Context: ${(m.context_window || 131072).toLocaleString()} tokens`
+          }));
+          renderModelLists();
+        }
+
+        document.getElementById('apiKeyModal').classList.add('hidden');
+        return true;
+      } catch (err) {
+        state.isConnected = false;
+        updateApiKeyUI();
+        showToast('Validation Error', err.message, 'error');
+        return false;
+      } finally {
+        saveBtn.innerHTML = '<i data-lucide="link" class="w-4 h-4"></i><span>Validate & Connect</span>';
+        lucide.createIcons();
+      }
+    }
+
+    // API Key Modal Listeners
+    const apiKeyModal = document.getElementById('apiKeyModal');
+    document.getElementById('openApiKeyModalBtn').addEventListener('click', () => apiKeyModal.classList.remove('hidden'));
+    document.getElementById('sidebarManageKeyBtn').addEventListener('click', () => apiKeyModal.classList.remove('hidden'));
+    document.getElementById('closeApiKeyModalBtn').addEventListener('click', () => apiKeyModal.classList.add('hidden'));
+
+    document.getElementById('toggleKeyVisibilityBtn').addEventListener('click', () => {
+      const input = document.getElementById('apiKeyInput');
+      const isPass = input.type === 'password';
+      input.type = isPass ? 'text' : 'password';
+      document.querySelector('#toggleKeyVisibilityBtn i').setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
+      lucide.createIcons();
+    });
+
+    document.getElementById('clearKeyBtn').addEventListener('click', clearApiKey);
+
+    document.getElementById('saveAndConnectKeyBtn').addEventListener('click', () => {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      validateAndConnectKey(key);
+    });
+
+    /* ======================================================================= */
+    /* MODEL CONFIGURATION CONTROLS                                            */
+    /* ======================================================================= */
+    const tempRange = document.getElementById('temperatureRange');
+    const tempNum = document.getElementById('temperatureNumber');
+    tempRange.addEventListener('input', () => {
+      tempNum.value = parseFloat(tempRange.value).toFixed(2);
+      state.temperature = parseFloat(tempRange.value);
+      updateCodeSnippets();
+    });
+    tempNum.addEventListener('input', () => {
+      let v = parseFloat(tempNum.value);
+      if (isNaN(v)) v = 0.7;
+      v = Math.max(0, Math.min(2, v));
+      tempRange.value = v;
+      state.temperature = v;
+      updateCodeSnippets();
+    });
+
+    const maxTokensRange = document.getElementById('maxTokensRange');
+    const maxTokensNum = document.getElementById('maxTokensNumber');
+    maxTokensRange.addEventListener('input', () => {
+      maxTokensNum.value = maxTokensRange.value;
+      state.maxTokens = parseInt(maxTokensRange.value, 10);
+      updateCodeSnippets();
+    });
+    maxTokensNum.addEventListener('input', () => {
+      let v = parseInt(maxTokensNum.value, 10);
+      if (isNaN(v)) v = 4096;
+      v = Math.max(1, Math.min(8192, v));
+      maxTokensRange.value = v;
+      state.maxTokens = v;
+      updateCodeSnippets();
+    });
+
+    const topPRange = document.getElementById('topPRange');
+    const topPNum = document.getElementById('topPNumber');
+    topPRange.addEventListener('input', () => {
+      topPNum.value = parseFloat(topPRange.value).toFixed(2);
+      state.topP = parseFloat(topPRange.value);
+      updateCodeSnippets();
+    });
+    topPNum.addEventListener('input', () => {
+      let v = parseFloat(topPNum.value);
+      if (isNaN(v)) v = 1.0;
+      v = Math.max(0, Math.min(1, v));
+      topPRange.value = v;
+      state.topP = v;
+      updateCodeSnippets();
+    });
+
+    document.getElementById('configModelSelect').addEventListener('change', (e) => {
+      selectModel(e.target.value);
+    });
+
+    document.getElementById('stopSequencesInput').addEventListener('input', (e) => {
+      const val = e.target.value;
+      state.stopSequences = val ? val.split(',').map(s => s.trim()).filter(Boolean) : [];
+      updateCodeSnippets();
+    });
+
+    document.getElementById('resetConfigBtn').addEventListener('click', () => {
+      state.temperature = 0.70;
+      state.maxTokens = 4096;
+      state.topP = 1.00;
+      state.stopSequences = [];
+      tempRange.value = 0.70;
+      tempNum.value = '0.70';
+      maxTokensRange.value = 4096;
+      maxTokensNum.value = '4096';
+      topPRange.value = 1.00;
+      topPNum.value = '1.00';
+      document.getElementById('stopSequencesInput').value = '';
+      updateCodeSnippets();
+      showToast('Configuration Reset', 'Parameters returned to default values.', 'info');
+    });
+
+    /* Web Search & Reasoning Interactive Toggles */
+    const toggleWebSearchBtn = document.getElementById('toggleWebSearchBtn');
+    const webSearchPill = document.getElementById('webSearchStatePill');
+    const headerWebSearchTag = document.getElementById('featureWebSearchTag');
+
+    toggleWebSearchBtn.addEventListener('click', () => {
+      state.webSearchEnabled = !state.webSearchEnabled;
+      if (state.webSearchEnabled) {
+        webSearchPill.innerText = 'ON';
+        webSearchPill.className = 'text-[9px] px-1 rounded bg-cyan-500/30 text-cyan-200';
+        headerWebSearchTag.innerText = 'Search: ON';
+        headerWebSearchTag.className = 'px-1.5 py-0.5 rounded border border-cyan-500/30 bg-cyan-500/10 text-cyan-300 font-mono';
+        showToast('Web Search Grounding Enabled', 'Model will be prompted to cite fresh external web knowledge where applicable.', 'info');
+      } else {
+        webSearchPill.innerText = 'OFF';
+        webSearchPill.className = 'text-[9px] px-1 rounded bg-brand-surface text-brand-textMuted';
+        headerWebSearchTag.innerText = 'Search: OFF';
+        headerWebSearchTag.className = 'px-1.5 py-0.5 rounded border border-brand-border bg-brand-panel/50 text-brand-textMuted font-mono';
+        showToast('Web Search Grounding Disabled', '', 'info');
+      }
+      updateCodeSnippets();
+    });
+
+    const toggleReasoningBtn = document.getElementById('toggleReasoningBtn');
+    const reasoningPill = document.getElementById('reasoningStatePill');
+    const headerReasoningTag = document.getElementById('featureReasoningTag');
+
+    toggleReasoningBtn.addEventListener('click', () => {
+      state.reasoningEnabled = !state.reasoningEnabled;
+      if (state.reasoningEnabled) {
+        reasoningPill.innerText = 'ON';
+        reasoningPill.className = 'text-[9px] px-1 rounded bg-indigo-500/30 text-indigo-200';
+        headerReasoningTag.innerText = 'Reasoning: ON';
+        headerReasoningTag.className = 'px-1.5 py-0.5 rounded border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 font-mono';
+        showToast('Reasoning Inspection Enabled', 'Thought processes from models like DeepSeek R1 will render in interactive thought boxes.', 'info');
+      } else {
+        reasoningPill.innerText = 'OFF';
+        reasoningPill.className = 'text-[9px] px-1 rounded bg-brand-surface text-brand-textMuted';
+        headerReasoningTag.innerText = 'Reasoning: OFF';
+        headerReasoningTag.className = 'px-1.5 py-0.5 rounded border border-brand-border bg-brand-panel/50 text-brand-textMuted font-mono';
+        showToast('Reasoning Display Disabled', '', 'info');
+      }
+      updateCodeSnippets();
+    });
+
+    /* ======================================================================= */
+    /* SYSTEM PROMPT MODAL & PRESETS                                           */
+    /* ======================================================================= */
+    const systemPromptModal = document.getElementById('systemPromptModal');
+    const openSystemPromptBtn = document.getElementById('openSystemPromptBtn');
+    const composerSystemPromptBtn = document.getElementById('composerSystemPromptBtn');
+    const closeSystemPromptModalBtn = document.getElementById('closeSystemPromptModalBtn');
+    const systemPromptTextarea = document.getElementById('systemPromptTextarea');
+
+    openSystemPromptBtn.addEventListener('click', () => systemPromptModal.classList.remove('hidden'));
+    composerSystemPromptBtn.addEventListener('click', () => systemPromptModal.classList.remove('hidden'));
+    closeSystemPromptModalBtn.addEventListener('click', () => systemPromptModal.classList.add('hidden'));
+
+    document.querySelectorAll('.sys-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        systemPromptTextarea.value = btn.dataset.preset;
+      });
+    });
+
+    document.getElementById('saveSystemPromptBtn').addEventListener('click', () => {
+      state.systemPrompt = systemPromptTextarea.value.trim();
+      systemPromptModal.classList.add('hidden');
+      updateCodeSnippets();
+      showToast('System Instructions Saved', 'Your instructions will condition all future messages in this session.', 'success');
+    });
+
+    document.getElementById('resetSystemPromptBtn').addEventListener('click', () => {
+      systemPromptTextarea.value = 'You are a helpful, brilliant, and precise AI assistant powered by Groq ultra-fast LPU inference.';
+    });
+
+    /* ======================================================================= */
+    /* CONVERSATION & SSE STREAMING ENGINE                                     */
+    /* ======================================================================= */
+    const messagesContainer = document.getElementById('messagesContainer');
+    const emptyChatState = document.getElementById('emptyChatState');
+    const liveStreamingBanner = document.getElementById('liveStreamingBanner');
+    const sendMessageBtn = document.getElementById('sendMessageBtn');
+    const stopGenerationBtn = document.getElementById('stopGenerationBtn');
+    const stopGenerationBannerBtn = document.getElementById('stopGenerationBannerBtn');
+
+    function renderMessageBubble(msg, index) {
+      const isUser = msg.role === 'user';
+      const div = document.createElement('div');
+      div.className = `flex gap-3 text-xs ${isUser ? 'justify-end' : 'justify-start'}`;
+      div.id = `msg-${index}`;
+
+      if (isUser) {
+        div.innerHTML = `
+          <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl bg-brand-panel border border-brand-border px-4 py-3 text-brand-textPrimary space-y-1.5 shadow-md">
+            <div class="flex items-center justify-between gap-4 text-[10px] font-mono text-brand-textMuted border-b border-brand-border/60 pb-1.5">
+              <span class="font-semibold text-indigo-400">USER PROMPT</span>
+              <div class="flex items-center gap-1.5">
+                <span>${msg.timestamp || ''}</span>
+                <button class="hover:text-white" title="Copy prompt" onclick="copyText('${encodeURIComponent(msg.content)}')">
+                  <i data-lucide="copy" class="w-3 h-3"></i>
+                </button>
+              </div>
+            </div>
+            <div class="whitespace-pre-wrap leading-relaxed">${escapeHtml(msg.content)}</div>
+          </div>
+        `;
+      } else {
+        // Assistant bubble
+        div.innerHTML = `
+          <div class="w-7 h-7 rounded-lg bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center shrink-0 mt-1">
+            <i data-lucide="zap" class="w-3.5 h-3.5 text-indigo-400"></i>
+          </div>
+          <div class="flex-1 max-w-[92%] sm:max-w-[85%] space-y-2">
+            
+            <!-- Assistant Header with telemetry badge & actions -->
+            <div class="flex items-center justify-between text-[11px] font-mono text-brand-textMuted px-1">
+              <div class="flex items-center gap-2">
+                <span class="text-white font-semibold">${msg.model || state.selectedModel}</span>
+                <span class="msg-speed-badge ${msg.speed ? '' : 'hidden'} px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono text-[10px]">⚡ ${msg.speed || ''} T/s</span>
+                <span class="msg-ttft-badge ${msg.ttft ? '' : 'hidden'} hidden sm:inline text-brand-textMuted text-[10px]">⏱️ ${msg.ttft || ''}ms TTFT</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button class="p-1 rounded hover:bg-brand-panel text-brand-textSecondary hover:text-white transition" title="Copy response" onclick="copyText('${encodeURIComponent(msg.content)}')">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                </button>
+                <button class="p-1 rounded hover:bg-brand-panel text-brand-textSecondary hover:text-white transition" title="Retry generation" onclick="retryLastUserPrompt()">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Thinking Process Accordion Container (always present, unhidden if reasoning exists) -->
+            <div class="thought-accordion-container ${msg.reasoning ? '' : 'hidden'} rounded-xl border border-indigo-500/30 bg-indigo-950/20 overflow-hidden text-xs font-sans mb-2">
+              <button class="w-full px-3.5 py-2 flex items-center justify-between text-indigo-300 font-mono text-[11px] bg-indigo-500/10 hover:bg-indigo-500/20 transition cursor-pointer" onclick="toggleThoughtAccordion(this)">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="brain" class="w-3.5 h-3.5 text-indigo-400"></i>
+                  <span class="thought-title-text font-semibold">${msg.isStreaming && !msg.content ? 'Thinking Process...' : 'Thought Process (Completed)'}</span>
+                  <span class="thought-pulse-dot ${msg.isStreaming && !msg.content ? '' : 'hidden'} w-1.5 h-1.5 rounded-full bg-purple-400 live-pulse"></span>
+                </div>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
+              </button>
+              <div class="thought-content-box p-3 text-brand-textSecondary border-t border-indigo-500/20 font-mono text-[11px] leading-relaxed whitespace-pre-wrap max-h-72 overflow-y-auto">
+                ${escapeHtml(msg.reasoning || '')}
+              </div>
+            </div>
+
+            <!-- Response Content -->
+            <div class="p-4 rounded-2xl bg-brand-panel/90 border border-brand-border text-brand-textPrimary prose-custom shadow-md">
+              <div class="prose-content">${safeMarkdownParse(msg.content || '')}</div>
+              <span class="stream-cursor ${msg.isStreaming ? '' : 'hidden'}"></span>
+            </div>
+
+          </div>
+        `;
+      }
+
+      return div;
+    }
+
+    function renderAllMessages() {
+      if (state.messages.length === 0) {
+        emptyChatState.classList.remove('hidden');
+        messagesContainer.innerHTML = '';
+        messagesContainer.appendChild(emptyChatState);
+        document.getElementById('conversationTurnCount').innerText = '0 messages';
+        return;
+      }
+
+      emptyChatState.classList.add('hidden');
+      messagesContainer.innerHTML = '';
+
+      state.messages.forEach((msg, idx) => {
+        messagesContainer.appendChild(renderMessageBubble(msg, idx));
+      });
+
+      document.getElementById('conversationTurnCount').innerText = `${state.messages.length} message${state.messages.length === 1 ? '' : 's'}`;
+      lucide.createIcons();
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    window.toggleThoughtAccordion = function(btn) {
+      const content = btn.nextElementSibling;
+      const chevron = btn.querySelector('i[data-lucide="chevron-down"]');
+      content.classList.toggle('hidden');
+      if (chevron) {
+        chevron.style.transform = content.classList.contains('hidden') ? 'rotate(-90deg)' : 'rotate(0deg)';
+      }
+    };
+
+    window.copyText = function(encoded) {
+      const text = decodeURIComponent(encoded);
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('Copied to Clipboard', '', 'success');
+      });
+    };
+
+    window.retryLastUserPrompt = function() {
+      // Find the last user message
+      for (let i = state.messages.length - 1; i >= 0; i--) {
+        if (state.messages[i].role === 'user') {
+          const userText = state.messages[i].content;
+          // Trim history to that message
+          state.messages = state.messages.slice(0, i);
+          executeChatCompletion(userText);
+          return;
+        }
+      }
+    };
+
+    /* Primary Chat Execution via Real SSE Streaming */
+    async function executeChatCompletion(userPromptText) {
+      if (state.isGenerating) return;
+
+      if (!state.apiKey) {
+        showToast('API Key Missing', 'Please enter and connect your Groq API key in the top bar.', 'error');
+        apiKeyModal.classList.remove('hidden');
+        return;
+      }
+
+      const promptText = userPromptText.trim();
+      if (!promptText) return;
+
+      // Add user message to history
+      const now = new Date();
+      const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+      state.messages.push({
+        role: 'user',
+        content: promptText,
+        timestamp: timeStr
+      });
+
+      // Clear composer
+      promptInput.value = '';
+      promptInput.style.height = 'auto';
+      document.getElementById('composerTokenEst').innerText = '~0 tokens';
+
+      // Setup placeholder assistant message
+      const assistantMessageIndex = state.messages.length;
+      const assistantMsg = {
+        role: 'assistant',
+        content: '',
+        reasoning: '',
+        isStreaming: true,
+        model: state.selectedModel,
+        speed: 0,
+        ttft: 0,
+        timestamp: timeStr
+      };
+      state.messages.push(assistantMsg);
+
+      renderAllMessages();
+
+      // UI state transition to generating
+      state.isGenerating = true;
+      state.abortController = new AbortController();
+      sendMessageBtn.classList.add('hidden');
+      stopGenerationBtn.classList.remove('hidden');
+      liveStreamingBanner.classList.remove('hidden');
+      document.getElementById('metricRequestStatus').innerText = 'Streaming...';
+      document.getElementById('metricRequestStatus').className = 'text-xs font-mono font-medium text-indigo-400';
+
+      // Build payload
+      const messagesPayload = [];
+      if (state.systemPrompt) {
+        let finalSysPrompt = state.systemPrompt;
+        if (state.webSearchEnabled) {
+          finalSysPrompt += '\n\n[Search Grounding Enabled]: When answering queries requiring up-to-date facts, verify details and cite sources clearly.';
+        }
+        messagesPayload.push({ role: 'system', content: finalSysPrompt });
+      }
+
+      // Append relevant conversation turns (exclude reasoning from user/assistant history payload)
+      state.messages.slice(0, -1).forEach(m => {
+        messagesPayload.push({
+          role: m.role,
+          content: m.content
+        });
+      });
+
+      const requestBody = {
+        model: state.selectedModel,
+        messages: messagesPayload,
+        temperature: state.temperature,
+        max_tokens: state.maxTokens,
+        top_p: state.topP,
+        stream: true,
+        stream_options: { include_usage: true }
+      };
+
+      if (state.stopSequences && state.stopSequences.length > 0) {
+        requestBody.stop = state.stopSequences;
+      }
+
+      state.lastRequestPayload = requestBody;
+      updateCodeSnippets();
+
+      // Telemetry tracking
+      const startTime = performance.now();
+      let firstTokenTime = null;
+      let streamedTokensCount = 0;
+      let rawResponseChunks = [];
+      let accumulatedRawContent = '';
+      let accumulatedExplicitReasoning = '';
+
+      try {
+        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${state.apiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(requestBody),
+          signal: state.abortController.signal
+        });
+
+        if (!response.ok) {
+          const errorJson = await response.json().catch(() => ({}));
+          const errMsg = errorJson.error?.message || `HTTP ${response.status}: ${response.statusText}`;
+          throw new Error(errMsg);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let done = false;
+        let sseBuffer = '';
+
+        while (!done) {
+          const { value, done: streamDone } = await reader.read();
+          if (streamDone) break;
+
+          const chunk = decoder.decode(value, { stream: true });
+          sseBuffer += chunk;
+
+          const lines = sseBuffer.split('\n');
+          sseBuffer = lines.pop() || '';
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed || trimmed.startsWith(':')) continue;
+
+            if (trimmed === 'data: [DONE]') {
+              done = true;
+              break;
+            }
+
+            if (trimmed.startsWith('data: ')) {
+              const jsonStr = trimmed.slice(6);
+              try {
+                const parsed = JSON.parse(jsonStr);
+                rawResponseChunks.push(parsed);
+
+                // Handle Usage block sent at end of stream
+                if (parsed.usage) {
+                  state.metrics.inputTokens = parsed.usage.prompt_tokens || 0;
+                  state.metrics.outputTokens = parsed.usage.completion_tokens || 0;
+                  state.metrics.totalTokens = parsed.usage.total_tokens || 0;
+                  if (parsed.usage.completion_tokens_details?.reasoning_tokens) {
+                    state.metrics.reasoningTokens = parsed.usage.completion_tokens_details.reasoning_tokens;
+                  }
+                }
+
+                // Handle Choice content
+                const choice = parsed.choices?.[0];
+                if (choice) {
+                  const delta = choice.delta || {};
+
+                  // Record TTFT
+                  if (!firstTokenTime && (delta.content || delta.reasoning)) {
+                    firstTokenTime = performance.now();
+                    state.metrics.ttft = Math.round(firstTokenTime - startTime);
+                    assistantMsg.ttft = state.metrics.ttft;
+                    document.getElementById('metricTTFT').innerText = `${state.metrics.ttft} ms`;
+                  }
+
+                  // Handle explicit delta.reasoning (DeepSeek / OpenAI format)
+                  if (delta.reasoning) {
+                    accumulatedExplicitReasoning += delta.reasoning;
+                  }
+
+                  // Handle delta.content with possible <think> tags
+                  if (delta.content) {
+                    accumulatedRawContent += delta.content;
+                    streamedTokensCount++;
+                  }
+
+                  // Synchronize reasoning and content cleanly across chunk boundaries
+                  let currentReasoning = accumulatedExplicitReasoning;
+                  let currentContent = accumulatedRawContent;
+
+                  const thinkStart = accumulatedRawContent.indexOf('<think>');
+                  if (thinkStart !== -1) {
+                    const thinkEnd = accumulatedRawContent.indexOf('</think>');
+                    if (thinkEnd !== -1) {
+                      const extracted = accumulatedRawContent.substring(thinkStart + 7, thinkEnd);
+                      currentReasoning = (accumulatedExplicitReasoning ? accumulatedExplicitReasoning + '\n' : '') + extracted;
+                      currentContent = accumulatedRawContent.substring(0, thinkStart) + accumulatedRawContent.substring(thinkEnd + 8);
+                    } else {
+                      const extracted = accumulatedRawContent.substring(thinkStart + 7);
+                      currentReasoning = (accumulatedExplicitReasoning ? accumulatedExplicitReasoning + '\n' : '') + extracted;
+                      currentContent = accumulatedRawContent.substring(0, thinkStart);
+                    }
+                  }
+
+                  assistantMsg.reasoning = currentReasoning.trim();
+                  assistantMsg.content = currentContent.trimStart();
+
+                  // Live speed computation
+                  if (firstTokenTime) {
+                    const elapsedSec = (performance.now() - firstTokenTime) / 1000;
+                    if (elapsedSec > 0.1) {
+                      const liveTps = (streamedTokensCount / elapsedSec).toFixed(1);
+                      document.getElementById('liveStreamingSpeed').innerText = `${liveTps} T/s`;
+                      document.getElementById('headerLiveSpeedBadge').innerText = `${liveTps} T/s`;
+                      document.getElementById('metricTokensPerSec').innerText = liveTps;
+                    }
+                  }
+
+                  // Update the DOM message bubble efficiently without full re-render
+                  const msgElem = document.getElementById(`msg-${assistantMessageIndex}`);
+                  if (msgElem) {
+                    // Update Thought Process Accordion
+                    const thoughtContainer = msgElem.querySelector('.thought-accordion-container');
+                    if (thoughtContainer) {
+                      if (assistantMsg.reasoning) {
+                        thoughtContainer.classList.remove('hidden');
+                        const thoughtBox = thoughtContainer.querySelector('.thought-content-box');
+                        if (thoughtBox) thoughtBox.innerText = assistantMsg.reasoning;
+
+                        const titleText = thoughtContainer.querySelector('.thought-title-text');
+                        const pulseDot = thoughtContainer.querySelector('.thought-pulse-dot');
+                        if (assistantMsg.content) {
+                          if (titleText) titleText.innerText = 'Thought Process (Completed)';
+                          if (pulseDot) pulseDot.classList.add('hidden');
+                        } else {
+                          if (titleText) titleText.innerText = 'Thinking Process...';
+                          if (pulseDot) pulseDot.classList.remove('hidden');
+                        }
+                      }
+                    }
+
+                    // Update Prose Content
+                    const proseContent = msgElem.querySelector('.prose-content');
+                    if (proseContent) {
+                      proseContent.innerHTML = safeMarkdownParse(assistantMsg.content || '');
+                    }
+
+                    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                  }
+                }
+              } catch (e) {
+                // Ignore incomplete SSE json chunk
+              }
+            }
+          }
+        }
+
+        // Completion timing calculations
+        const endTime = performance.now();
+        const totalDuration = ((endTime - startTime) / 1000).toFixed(2);
+        state.metrics.totalDuration = totalDuration;
+
+        const genDuration = firstTokenTime ? ((endTime - firstTokenTime) / 1000) : totalDuration;
+        const outTokens = state.metrics.outputTokens || streamedTokensCount;
+        const finalTps = genDuration > 0 ? (outTokens / genDuration).toFixed(1) : '0.0';
+
+        state.metrics.tokensPerSec = finalTps;
+        assistantMsg.speed = finalTps;
+        assistantMsg.isStreaming = false;
+
+        // Cumulative session telemetry updates
+        state.sessionMetrics.queryCount++;
+        state.sessionMetrics.totalInputTokens += state.metrics.inputTokens;
+        state.sessionMetrics.totalOutputTokens += state.metrics.outputTokens;
+        state.sessionMetrics.totalTokens += state.metrics.totalTokens;
+        state.sessionMetrics.totalSpeed += parseFloat(finalTps) || 0;
+
+        document.getElementById('metricRequestStatus').innerText = 'Completed';
+        document.getElementById('metricRequestStatus').className = 'text-xs font-mono font-medium text-emerald-400';
+        document.getElementById('metricTotalDuration').innerText = `${totalDuration} s`;
+        document.getElementById('metricTokensPerSec').innerText = finalTps;
+
+        // Update Token Inspector Metrics Tab
+        updateTokenMetricsUI();
+
+        // Store raw response
+        state.lastResponsePayload = rawResponseChunks[rawResponseChunks.length - 1] || { status: 'Stream completed' };
+        document.getElementById('rawResponseDisplay').innerText = JSON.stringify(state.lastResponsePayload, null, 2);
+
+        renderAllMessages();
+
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          showToast('Generation Stopped', 'Request was cancelled by user.', 'warning');
+          assistantMsg.content += '\n\n*(Generation stopped by user)*';
+        } else {
+          console.error('Groq execution error:', err);
+          showToast('Groq API Error', err.message, 'error');
+          assistantMsg.content = `⚠️ **Groq API Error:** ${escapeHtml(err.message)}\n\nPlease verify your API key, model selection, and request parameters.`;
+        }
+
+        assistantMsg.isStreaming = false;
+        document.getElementById('metricRequestStatus').innerText = err.name === 'AbortError' ? 'Aborted' : 'Error';
+        document.getElementById('metricRequestStatus').className = 'text-xs font-mono font-medium text-rose-400';
+        renderAllMessages();
+      } finally {
+        state.isGenerating = false;
+        state.abortController = null;
+        sendMessageBtn.classList.remove('hidden');
+        stopGenerationBtn.classList.add('hidden');
+        liveStreamingBanner.classList.add('hidden');
+      }
+    }
+
+    function abortCurrentGeneration() {
+      if (state.abortController) {
+        state.abortController.abort();
+      }
+    }
+
+    stopGenerationBtn.addEventListener('click', abortCurrentGeneration);
+    stopGenerationBannerBtn.addEventListener('click', abortCurrentGeneration);
+
+    sendMessageBtn.addEventListener('click', () => {
+      executeChatCompletion(promptInput.value);
+    });
+
+    // Keyboard shortcuts: Cmd/Ctrl + Enter to send, Esc to stop
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        executeChatCompletion(promptInput.value);
+      }
+      if (e.key === 'Escape') {
+        if (state.isGenerating) {
+          e.preventDefault();
+          abortCurrentGeneration();
+        } else {
+          // Close modals if open
+          apiKeyModal.classList.add('hidden');
+          systemPromptModal.classList.add('hidden');
+          customModelModal.classList.add('hidden');
+        }
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === '/') {
+        e.preventDefault();
+        toggleInspector();
+      }
+    });
+
+    /* Quick Template Click Handlers */
+    document.querySelectorAll('.template-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const p = card.getAttribute('data-prompt');
+        promptInput.value = p;
+        promptInput.dispatchEvent(new Event('input'));
+        promptInput.focus();
+        showToast('Template Loaded', 'Prompt populated in composer.', 'info');
+      });
+    });
+
+    /* Clear Conversation */
+    document.getElementById('clearChatBtn').addEventListener('click', () => {
+      if (state.messages.length === 0) return;
+      if (confirm('Clear the current conversation history?')) {
+        state.messages = [];
+        renderAllMessages();
+        showToast('Conversation Cleared', '', 'info');
+      }
+    });
+
+    document.getElementById('newSessionBtn').addEventListener('click', () => {
+      state.messages = [];
+      renderAllMessages();
+      promptInput.value = '';
+      promptInput.dispatchEvent(new Event('input'));
+      showToast('New Session Started', 'Playground context reset.', 'info');
+    });
+
+    /* Export Conversation as JSON */
+    document.getElementById('exportChatBtn').addEventListener('click', () => {
+      if (state.messages.length === 0) {
+        showToast('Empty Conversation', 'There are no messages to export.', 'warning');
+        return;
+      }
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({
+        model: state.selectedModel,
+        exportedAt: new Date().toISOString(),
+        systemPrompt: state.systemPrompt,
+        parameters: {
+          temperature: state.temperature,
+          max_tokens: state.maxTokens,
+          top_p: state.topP
+        },
+        messages: state.messages
+      }, null, 2));
+
+      const dl = document.createElement('a');
+      dl.setAttribute('href', dataStr);
+      dl.setAttribute('download', `groq-session-${Date.now()}.json`);
+      dl.click();
+      showToast('Exported Session JSON', '', 'success');
+    });
+
+    /* Copy Chat as Markdown */
+    document.getElementById('copyChatBtn').addEventListener('click', () => {
+      if (state.messages.length === 0) {
+        showToast('Empty Conversation', 'There are no messages to copy.', 'warning');
+        return;
+      }
+      const md = state.messages.map(m => `### ${m.role.toUpperCase()}:\n\n${m.content}\n`).join('\n---\n\n');
+      navigator.clipboard.writeText(md).then(() => {
+        showToast('Conversation Copied (Markdown)', '', 'success');
+      });
+    });
+
+    /* Clear Composer Text button */
+    document.getElementById('clearComposerBtn').addEventListener('click', () => {
+      promptInput.value = '';
+      promptInput.dispatchEvent(new Event('input'));
+    });
+
+    /* ======================================================================= */
+    /* TOKEN USAGE & SPEED METRICS UI UPDATES                                  */
+    /* ======================================================================= */
+    function updateTokenMetricsUI() {
+      const { inputTokens, outputTokens, reasoningTokens, totalTokens } = state.metrics;
+      
+      document.getElementById('metricInputTokens').innerText = inputTokens.toLocaleString();
+      document.getElementById('metricOutputTokens').innerText = outputTokens.toLocaleString();
+      document.getElementById('metricReasoningTokens').innerText = reasoningTokens !== null ? reasoningTokens.toLocaleString() : 'N/A';
+      document.getElementById('metricTotalTokens').innerText = totalTokens.toLocaleString();
+
+      // Ratio Bar
+      if (totalTokens > 0) {
+        const inPct = Math.round((inputTokens / totalTokens) * 100);
+        const outPct = Math.round((outputTokens / totalTokens) * 100);
+        const reasonPct = reasoningTokens ? Math.round((reasoningTokens / totalTokens) * 100) : 0;
+
+        document.getElementById('ratioBarInput').style.width = `${inPct}%`;
+        document.getElementById('ratioBarReasoning').style.width = `${reasonPct}%`;
+        document.getElementById('ratioBarOutput').style.width = `${outPct}%`;
+        document.getElementById('metricRatioText').innerText = `${inPct}% Input / ${outPct}% Output`;
+      }
+
+      // Context bar calculation
+      const activeObj = state.models.find(m => m.id === state.selectedModel) || { context_window: 131072 };
+      const ctxLimit = activeObj.context_window || 131072;
+      const ctxUsed = totalTokens;
+      const ctxPercent = Math.min(100, (ctxUsed / ctxLimit) * 100).toFixed(1);
+
+      document.getElementById('metricContextUsageText').innerText = `${ctxUsed.toLocaleString()} / ${ctxLimit.toLocaleString()} (${ctxPercent}%)`;
+      document.getElementById('metricContextBar').style.width = `${Math.max(0.5, ctxPercent)}%`;
+      document.getElementById('metricContextRemaining').innerText = `${Math.max(0, ctxLimit - ctxUsed).toLocaleString()} tokens remaining`;
+
+      // Sidebar Telemetry
+      document.getElementById('sidebarTotalSessionTokens').innerText = state.sessionMetrics.totalTokens.toLocaleString();
+      if (state.sessionMetrics.queryCount > 0) {
+        const avg = (state.sessionMetrics.totalSpeed / state.sessionMetrics.queryCount).toFixed(1);
+        document.getElementById('sidebarAvgSpeed').innerText = `${avg} T/s`;
+      }
+    }
+
+    /* ======================================================================= */
+    /* DEVELOPER REQUEST INSPECTOR & SNIPPET EXPORTER                          */
+    /* ======================================================================= */
+    function updateCodeSnippets() {
+      const currentPrompt = promptInput.value || 'Hello, Groq!';
+      const displayKey = '$GROQ_API_KEY';
+
+      const snippetDisplay = document.getElementById('codeSnippetDisplay');
+      const langLabel = document.getElementById('snippetLangLabel');
+
+      const messagesPayload = [];
+      if (state.systemPrompt) {
+        messagesPayload.push({ role: 'system', content: state.systemPrompt });
+      }
+      messagesPayload.push({ role: 'user', content: currentPrompt });
+
+      const requestObj = {
+        model: state.selectedModel,
+        messages: messagesPayload,
+        temperature: state.temperature,
+        max_tokens: state.maxTokens,
+        top_p: state.topP,
+        stream: true
+      };
+
+      if (state.stopSequences.length > 0) {
+        requestObj.stop = state.stopSequences;
+      }
+
+      if (state.activeSnippetLang === 'curl') {
+        langLabel.innerText = 'BASH CURL';
+        snippetDisplay.innerText = `curl -X POST "https://api.groq.com/openai/v1/chat/completions" \\
+  -H "Authorization: Bearer ${displayKey}" \\
+  -H "Content-Type: application/json" \\
+  -d '${JSON.stringify(requestObj, null, 2)}'`;
+      } else if (state.activeSnippetLang === 'js') {
+        langLabel.innerText = 'JAVASCRIPT (FETCH + SSE)';
+        snippetDisplay.innerText = `import { Readable } from 'node:stream';
+
+async function streamGroq() {
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + process.env.GROQ_API_KEY,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(${JSON.stringify(requestObj, null, 4)})
+  });
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const chunk = decoder.decode(value);
+    console.log(chunk);
+  }
+}
+
+streamGroq();`;
+      } else if (state.activeSnippetLang === 'python') {
+        langLabel.innerText = 'PYTHON (GROQ SDK)';
+        snippetDisplay.innerText = `import os
+from groq import Groq
+
+client = Groq(
+    api_key=os.environ.get("GROQ_API_KEY")
+)
+
+completion = client.chat.completions.create(
+    model="${state.selectedModel}",
+    messages=${JSON.stringify(messagesPayload, null, 8)},
+    temperature=${state.temperature},
+    max_tokens=${state.maxTokens},
+    top_p=${state.topP},
+    stream=True
+)
+
+for chunk in completion:
+    print(chunk.choices[0].delta.content or "", end="")`;
+      } else if (state.activeSnippetLang === 'json') {
+        langLabel.innerText = 'JSON REQUEST PAYLOAD';
+        snippetDisplay.innerText = JSON.stringify(requestObj, null, 2);
+      }
+    }
+
+    document.querySelectorAll('.snippet-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.snippet-btn').forEach(b => {
+          b.className = 'snippet-btn px-1.5 py-1 rounded text-brand-textSecondary hover:text-white text-center';
+        });
+        btn.className = 'snippet-btn active px-1.5 py-1 rounded bg-indigo-600 text-white text-center';
+        state.activeSnippetLang = btn.dataset.snippet;
+        updateCodeSnippets();
+      });
+    });
+
+    document.getElementById('copySnippetBtn').addEventListener('click', () => {
+      const code = document.getElementById('codeSnippetDisplay').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        showToast('Code Snippet Copied', '', 'success');
+      });
+    });
+
+    document.getElementById('copyRawResponseBtn').addEventListener('click', () => {
+      const code = document.getElementById('rawResponseDisplay').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        showToast('Response JSON Copied', '', 'success');
+      });
+    });
+
+    /* ======================================================================= */
+    /* INSPECTOR TABS & LAYOUT TOGGLES                                         */
+    /* ======================================================================= */
+    const inspectorTabs = document.querySelectorAll('.inspector-tab');
+    const tabPanes = document.querySelectorAll('.tab-pane');
+
+    inspectorTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const targetTab = tab.dataset.tab;
+        switchInspectorTab(targetTab);
+      });
+    });
+
+    function switchInspectorTab(tabName) {
+      state.activeTab = tabName;
+      inspectorTabs.forEach(t => {
+        if (t.dataset.tab === tabName) {
+          t.className = 'inspector-tab active px-2 py-1 rounded font-medium text-center transition bg-indigo-600 text-white shadow-sm';
+        } else {
+          t.className = 'inspector-tab px-2 py-1 rounded font-medium text-center transition text-brand-textSecondary hover:text-white';
+        }
+      });
+
+      tabPanes.forEach(p => {
+        p.classList.add('hidden');
+      });
+
+      const paneMap = {
+        config: 'tabContentConfig',
+        analyzer: 'tabContentAnalyzer',
+        metrics: 'tabContentMetrics',
+        code: 'tabContentCode'
+      };
+
+      const targetPane = document.getElementById(paneMap[tabName]);
+      if (targetPane) targetPane.classList.remove('hidden');
+
+      // If switching to inspector while closed, open it
+      const panel = document.getElementById('rightInspectorPanel');
+      if (panel.classList.contains('translate-x-full')) {
+        toggleInspector();
+      }
+    }
+
+    // Navigation buttons in sidebar
+    document.getElementById('navPromptAnalyzerBtn').addEventListener('click', () => {
+      switchInspectorTab('analyzer');
+      closeMobileSidebar();
+    });
+    document.getElementById('navConfigShortcutBtn').addEventListener('click', () => {
+      switchInspectorTab('config');
+      closeMobileSidebar();
+    });
+    document.getElementById('navTokensShortcutBtn').addEventListener('click', () => {
+      switchInspectorTab('metrics');
+      closeMobileSidebar();
+    });
+    document.getElementById('quickAnalyzeLinkBtn').addEventListener('click', () => {
+      switchInspectorTab('analyzer');
+    });
+
+    // Inspector toggle handlers
+    const rightInspectorPanel = document.getElementById('rightInspectorPanel');
+    const toggleInspectorBtn = document.getElementById('toggleInspectorBtn');
+    const closeInspectorBtn = document.getElementById('closeInspectorBtn');
+
+    function toggleInspector() {
+      state.inspectorOpen = !state.inspectorOpen;
+      rightInspectorPanel.classList.toggle('translate-x-full');
+      rightInspectorPanel.classList.toggle('lg:hidden');
+    }
+
+    toggleInspectorBtn.addEventListener('click', toggleInspector);
+    closeInspectorBtn.addEventListener('click', toggleInspector);
+
+    // Mobile Sidebar Drawer
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const leftSidebar = document.getElementById('leftSidebar');
+    const mobileSidebarOverlay = document.getElementById('mobileSidebarOverlay');
+
+    function openMobileSidebar() {
+      leftSidebar.classList.remove('-translate-x-full');
+      mobileSidebarOverlay.classList.remove('hidden');
+    }
+
+    function closeMobileSidebar() {
+      leftSidebar.classList.add('-translate-x-full');
+      mobileSidebarOverlay.classList.add('hidden');
+    }
+
+    mobileMenuBtn.addEventListener('click', openMobileSidebar);
+    mobileSidebarOverlay.addEventListener('click', closeMobileSidebar);
+
+    // Improved prompt button handlers
+    document.getElementById('copyImprovedPromptBtn').addEventListener('click', () => {
+      const txt = document.getElementById('improvedPromptText').value;
+      navigator.clipboard.writeText(txt).then(() => {
+        showToast('Improved Prompt Copied', '', 'success');
+      });
+    });
+
+    document.getElementById('applyImprovedPromptBtn').addEventListener('click', () => {
+      const txt = document.getElementById('improvedPromptText').value;
+      promptInput.value = txt;
+      promptInput.dispatchEvent(new Event('input'));
+      promptInput.focus();
+      showToast('Prompt Applied to Composer', '', 'success');
+    });
+
+    /* Utility: HTML Escaper */
+    function escapeHtml(string) {
+      if (!string) return '';
+      const entityMap = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      };
+      return String(string).replace(/[&<>"']/g, function(s) {
+        return entityMap[s];
+      });
+    }
+
+    /* ======================================================================= */
+    /* APPLICATION INITIALIZATION                                              */
+    /* ======================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      // Initialize Lucide icons
+      lucide.createIcons();
+
+      // Check for saved key in sessionStorage
+      const savedKey = sessionStorage.getItem('groq_api_key');
+      if (savedKey) {
+        document.getElementById('apiKeyInput').value = savedKey;
+        validateAndConnectKey(savedKey);
+      } else {
+        updateApiKeyUI();
+      }
+
+      // Initial model list rendering
+      renderModelLists();
+
+      // Initial prompt analysis
+      const initialAnalysis = analyzePromptText(promptInput.value);
+      renderPromptAnalysis(initialAnalysis);
+
+      // Initial code snippets
+      updateCodeSnippets();
+    });
+  </script>
+</body>
+</html>
